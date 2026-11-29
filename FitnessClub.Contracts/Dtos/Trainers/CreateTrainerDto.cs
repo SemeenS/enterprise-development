@@ -2,7 +2,7 @@
 using System.ComponentModel.DataAnnotations;
 using FitnessClub.Domain.Enums;
 
-namespace FitnessClub.Api.Dtos.Trainers;
+namespace FitnessClub.Contracts.Dtos.Trainers;
 
 /// <summary>
 /// Данные для создания и изменения тренера.
@@ -16,7 +16,7 @@ public class CreateTrainerDto
     public required string PassportNumber { get; set; }
 
     /// <summary>
-    /// Фамилия, имя и отчество тренера.
+    /// ФИО тренера.
     /// </summary>
     [Required]
     public required string FullName { get; set; }

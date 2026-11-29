@@ -1,6 +1,6 @@
 ﻿
-using FitnessClub.Api.Dtos.TrainingSessions;
-using FitnessClub.Api.Services;
+using FitnessClub.Contracts.Dtos.TrainingSessions;
+using FitnessClub.Application.Services;
 using Microsoft.AspNetCore.Mvc;
 
 namespace FitnessClub.Api.Controllers;
@@ -8,6 +8,7 @@ namespace FitnessClub.Api.Controllers;
 /// <summary>
 /// Контроллер для работы с записями на занятия.
 /// </summary>
+/// <param name="service">Сервис для работы с записями на занятия.</param>
 [ApiController]
 [Route("api/training-sessions")]
 public class TrainingSessionsController(TrainingSessionService service) : ControllerBase
@@ -15,6 +16,7 @@ public class TrainingSessionsController(TrainingSessionService service) : Contro
     /// <summary>
     /// Получить все записи на занятия.
     /// </summary>
+    /// <returns>Список всех записей на занятия.</returns>
     [HttpGet]
     public ActionResult<IReadOnlyList<TrainingSessionDto>> GetAll()
     {
@@ -24,6 +26,8 @@ public class TrainingSessionsController(TrainingSessionService service) : Contro
     /// <summary>
     /// Получить занятия за текущий месяц в выбранном зале.
     /// </summary>
+    /// <param name="gymId">Идентификатор зала.</param>
+    /// <returns>Список занятий за текущий месяц.</returns>
     [HttpGet("current-month")]
     public ActionResult<IReadOnlyList<TrainingSessionDto>> GetCurrentMonth([FromQuery] int gymId)
     {
@@ -45,6 +49,8 @@ public class TrainingSessionsController(TrainingSessionService service) : Contro
     /// <summary>
     /// Получить запись по идентификатору.
     /// </summary>
+    /// <param name="id">Идентификатор записи.</param>
+    /// <returns>Данные найденной записи.</returns>
     [HttpGet("{id:int}")]
     public ActionResult<TrainingSessionDto> GetById(int id)
     {
@@ -61,6 +67,8 @@ public class TrainingSessionsController(TrainingSessionService service) : Contro
     /// <summary>
     /// Создать запись на занятие.
     /// </summary>
+    /// <param name="dto">Данные для создания записи на занятие.</param>
+    /// <returns>Созданная запись на занятие.</returns>
     [HttpPost]
     public ActionResult<TrainingSessionDto> Create(
         CreateTrainingSessionDto dto)
@@ -83,6 +91,9 @@ public class TrainingSessionsController(TrainingSessionService service) : Contro
     /// <summary>
     /// Изменить запись на занятие.
     /// </summary>
+    /// <param name="id">Идентификатор изменяемой записи.</param>
+    /// <param name="dto">Новые данные записи на занятие.</param>
+    /// <returns>Результат обновления записи.</returns>
     [HttpPut("{id:int}")]
     public IActionResult Update(int id, CreateTrainingSessionDto dto)
     {
@@ -104,13 +115,12 @@ public class TrainingSessionsController(TrainingSessionService service) : Contro
     /// <summary>
     /// Удалить запись на занятие.
     /// </summary>
+    /// <param name="id">Идентификатор удаляемой записи.</param>
+    /// <returns>Результат удаления записи.</returns>
     [HttpDelete("{id:int}")]
     public IActionResult Delete(int id)
     {
-        if (!service.Delete(id))
-        {
-            return NotFound();
-        }
+        service.Delete(id);
 
         return NoContent();
     }

@@ -1,13 +1,15 @@
 ﻿
-using FitnessClub.Api.Dtos.Gyms;
+using FitnessClub.Contracts.Dtos.Gyms;
 using FitnessClub.Domain.Entities;
 using FitnessClub.Domain.Interfaces;
 
-namespace FitnessClub.Api.Services;
+namespace FitnessClub.Application.Services;
 
 /// <summary>
 /// Сервис для работы с залами фитнес-клуба.
 /// </summary>
+/// <param name="gymRepository">Репозиторий для работы с залами.</param>
+/// <param name="sessionRepository">Репозиторий для работы с занятиями.</param>
 public class GymService(
     IRepository<Gym> gymRepository,
     IRepository<TrainingSession> sessionRepository)
@@ -15,11 +17,14 @@ public class GymService(
     /// <summary>
     /// Получить все залы.
     /// </summary>
-    public IReadOnlyList<GymDto> GetAll() => [.. gymRepository.GetAll().Select(ToDto)];
+    /// <returns>Список всех залов.</returns>
+    public IReadOnlyList<GymDto> GetAll() => [.. gymRepository.GetAll().Select(gym => ToDto(gym))];
 
     /// <summary>
     /// Получить зал по идентификатору.
     /// </summary>
+    /// <param name="id">Идентификатор зала.</param>
+    /// <returns>Данные зала или null, если зал не найден.</returns>
     public GymDto? GetById(int id)
     {
         var gym = gymRepository.GetById(id);
@@ -30,6 +35,8 @@ public class GymService(
     /// <summary>
     /// Проверить доступность зала.
     /// </summary>
+    /// <param name="gymId">Идентификатор проверяемого зала.</param>
+    /// <returns>true, если зал свободен, false, если занят, null, если зал не найден.</returns>
     public bool? IsAvailable(int gymId)
     {
         if (gymRepository.GetById(gymId) is null)
@@ -41,14 +48,15 @@ public class GymService(
 
         return !sessionRepository.GetAll().Any(session =>
             session.Gym.Id == gymId &&
-            session.EndsAt.HasValue &&
             session.StartsAt <= now &&
-            now < session.EndsAt.Value);
+            (!session.EndsAt.HasValue || now < session.EndsAt.Value));
     }
 
     /// <summary>
     /// Создать зал.
     /// </summary>
+    /// <param name="dto">Данные для создания зала.</param>
+    /// <returns>Созданный зал.</returns>
     public GymDto Create(CreateGymDto dto)
     {
         Validate(dto);
@@ -64,6 +72,9 @@ public class GymService(
     /// <summary>
     /// Обновить зал.
     /// </summary>
+    /// <param name="id">Идентификатор обновляемого зала.</param>
+    /// <param name="dto">Новые данные зала.</param>
+    /// <returns>true, если зал успешно обновлён, иначе false.</returns>
     public bool Update(int id, CreateGymDto dto)
     {
         if (gymRepository.GetById(id) is null)
@@ -84,11 +95,14 @@ public class GymService(
     /// <summary>
     /// Удалить зал.
     /// </summary>
+    /// <param name="id">Идентификатор удаляемого зала.</param>
+    /// <returns>true, если зал удалён, иначе false.</returns>
     public bool Delete(int id) => gymRepository.Delete(id);
 
     /// <summary>
     /// Проверить данные зала.
     /// </summary>
+    /// <param name="dto">Данные зала для проверки.</param>
     private static void Validate(CreateGymDto dto)
     {
         if (string.IsNullOrWhiteSpace(dto.Name))
@@ -101,6 +115,8 @@ public class GymService(
     /// <summary>
     /// Преобразовать сущность в DTO.
     /// </summary>
+    /// <param name="gym">Сущность зала.</param>
+    /// <returns>DTO зала.</returns>
     private static GymDto ToDto(Gym gym) =>
         new(gym.Id, gym.Name);
 }

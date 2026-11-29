@@ -1,7 +1,7 @@
 ﻿
 using System.ComponentModel.DataAnnotations;
 
-namespace FitnessClub.Api.Dtos.Gyms;
+namespace FitnessClub.Contracts.Dtos.Gyms;
 
 /// <summary>
 /// Данные для создания и изменения зала.

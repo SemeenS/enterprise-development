@@ -1,5 +1,5 @@
 
-using FitnessClub.Api.Services;
+using FitnessClub.Application.Services;
 using FitnessClub.Domain.Data;
 using FitnessClub.Domain.Entities;
 using FitnessClub.Domain.Interfaces;
@@ -16,6 +16,7 @@ builder.Services.AddSingleton(_ =>
     new FitnessClubDataSeeder(DateTime.Now));
 
 // Репозитории.
+builder.Services.AddSingleton<FitnessClubStore>();
 builder.Services.AddSingleton<IRepository<Client>, ClientRepository>();
 builder.Services.AddSingleton<IRepository<Trainer>, TrainerRepository>();
 builder.Services.AddSingleton<IRepository<Specialization>, SpecializationRepository>();

@@ -1,6 +1,6 @@
 ﻿
-using FitnessClub.Api.Dtos.Gyms;
-using FitnessClub.Api.Services;
+using FitnessClub.Contracts.Dtos.Gyms;
+using FitnessClub.Application.Services;
 using Microsoft.AspNetCore.Mvc;
 
 namespace FitnessClub.Api.Controllers;
@@ -8,6 +8,7 @@ namespace FitnessClub.Api.Controllers;
 /// <summary>
 /// Контроллер для управления залами фитнес-клуба и проверки их доступности для занятий.
 /// </summary>
+/// <param name="gymService">Сервис для работы с залами фитнес-клуба</param>
 [ApiController]
 [Route("api/gyms")]
 public class GymsController(GymService gymService) : ControllerBase
@@ -15,6 +16,7 @@ public class GymsController(GymService gymService) : ControllerBase
     /// <summary>
     /// Получить все залы.
     /// </summary>
+    /// <returns>Список всех залов.</returns>
     [HttpGet]
     public ActionResult<IReadOnlyList<GymDto>> GetAll()
     {
@@ -24,6 +26,8 @@ public class GymsController(GymService gymService) : ControllerBase
     /// <summary>
     /// Получить зал по идентификатору.
     /// </summary>
+    /// <param name="id">Идентификатор зала.</param>
+    /// <returns>Данные найденного зала.</returns>
     [HttpGet("{id:int}")]
     public ActionResult<GymDto> GetById(int id)
     {
@@ -40,6 +44,8 @@ public class GymsController(GymService gymService) : ControllerBase
     /// <summary>
     /// Проверить доступность зала в текущий момент.
     /// </summary>
+    /// <param name="id">Идентификатор проверяемого зала.</param>
+    /// <returns>Статус доступности зала.</returns>
     [HttpGet("{id:int}/availability")]
     public ActionResult<bool> GetAvailability(int id)
     {
@@ -56,6 +62,8 @@ public class GymsController(GymService gymService) : ControllerBase
     /// <summary>
     /// Создать новый зал.
     /// </summary>
+    /// <param name="dto">Данные для создания зала.</param>
+    /// <returns>Созданный зал.</returns>
     [HttpPost]
     public ActionResult<GymDto> Create(CreateGymDto dto)
     {
@@ -77,6 +85,9 @@ public class GymsController(GymService gymService) : ControllerBase
     /// <summary>
     /// Изменить данные зала по идентификатору.
     /// </summary>
+    /// <param name="id">Идентификатор изменяемого зала.</param>
+    /// <param name="dto">Новые данные зала.</param>
+    /// <returns>Результат обновления зала.</returns>
     [HttpPut("{id:int}")]
     public IActionResult Update(int id, CreateGymDto dto)
     {
@@ -98,15 +109,14 @@ public class GymsController(GymService gymService) : ControllerBase
     /// <summary>
     /// Удалить зал по идентификатору.
     /// </summary>
+    /// <param name="id">Идентификатор удаляемого зала.</param>
+    /// <returns>Результат удаления зала.</returns>
     [HttpDelete("{id:int}")]
     public IActionResult Delete(int id)
     {
         try
         {
-            if (!gymService.Delete(id))
-            {
-                return NotFound();
-            }
+            gymService.Delete(id);
 
             return NoContent();
         }

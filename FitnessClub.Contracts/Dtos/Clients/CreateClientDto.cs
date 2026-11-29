@@ -2,7 +2,7 @@
 using System.ComponentModel.DataAnnotations;
 using FitnessClub.Domain.Enums;
 
-namespace FitnessClub.Api.Dtos.Clients;
+namespace FitnessClub.Contracts.Dtos.Clients;
 
 /// <summary>
 /// Данные для создания или изменения клиента.

@@ -7,33 +7,30 @@ namespace FitnessClub.Infrastructure.InMemory.Repositories;
 /// Базовый репозиторий для хранения сущностей в памяти.
 /// </summary>
 /// <typeparam name="T">Тип сущности.</typeparam>
-public abstract class InMemoryRepository<T> : IRepository<T>
+/// <param name="items">Рабочая коллекция сущностей.</param>
+/// <param name="syncRoot">Объект синхронизации рабочих коллекций.</param>
+/// <param name="getId">Функция получения идентификатора сущности.</param>
+/// <param name="setId">Действие для установки идентификатора сущности.</param>
+public abstract class InMemoryRepository<T>(
+    List<T> items,
+    object syncRoot,
+    Func<T, int> getId,
+    Action<T, int> setId) : IRepository<T>
     where T : class
 {
-    protected readonly List<T> Items;
-    protected readonly object SyncRoot = new();
+    protected readonly List<T> Items = items;
+    protected readonly object SyncRoot = syncRoot;
 
-    private readonly Func<T, int> _getId;
-    private readonly Action<T, int> _setId;
-    private int _nextId;
-
-    protected InMemoryRepository(
-        List<T> items,
-        Func<T, int> getId,
-        Action<T, int> setId)
-    {
-        Items = items;
-        _getId = getId;
-        _setId = setId;
-
-        _nextId = items.Count == 0
-            ? 1
-            : items.Max(getId) + 1;
-    }
+    private readonly Func<T, int> _getId = getId;
+    private readonly Action<T, int> _setId = setId;
+    private int _nextId = items.Count == 0
+        ? 1
+        : items.Max(getId) + 1;
 
     /// <summary>
     /// Получить все сущности.
     /// </summary>
+    /// <returns>Список всех сущностей.</returns>
     public IReadOnlyList<T> GetAll()
     {
         lock (SyncRoot)
@@ -45,6 +42,8 @@ public abstract class InMemoryRepository<T> : IRepository<T>
     /// <summary>
     /// Получить сущность по идентификатору.
     /// </summary>
+    /// <param name="id">Идентификатор искомой сущности.</param>
+    /// <returns>Найденная сущность или null.</returns>
     public T? GetById(int id)
     {
         lock (SyncRoot)
@@ -57,6 +56,8 @@ public abstract class InMemoryRepository<T> : IRepository<T>
     /// <summary>
     /// Добавить новую сущность.
     /// </summary>
+    /// <param name="entity">Добавляемая сущность.</param>
+    /// <returns>Добавленная сущность.</returns>
     public T Add(T entity)
     {
         lock (SyncRoot)
@@ -71,11 +72,16 @@ public abstract class InMemoryRepository<T> : IRepository<T>
     /// <summary>
     /// Обновить существующую сущность.
     /// </summary>
+    /// <param name="id">Идентификатор обновляемой сущности.</param>
+    /// <param name="entity">Новые данные сущности.</param>
+    /// <returns>true, если сущность обновлена, иначе false.</returns>
     public abstract bool Update(int id, T entity);
 
     /// <summary>
     /// Удалить сущность по идентификатору.
     /// </summary>
+    /// <param name="id">Идентификатор удаляемой сущности.</param>
+    /// <returns>true, если сущность удалена, иначе false.</returns>
     public virtual bool Delete(int id)
     {
         lock (SyncRoot)

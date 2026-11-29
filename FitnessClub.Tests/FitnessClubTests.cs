@@ -1,5 +1,11 @@
-﻿namespace FitnessClub.Tests;
+using FitnessClub.Application.Services;
+using FitnessClub.Domain.Entities;
+using FitnessClub.Infrastructure.InMemory.Repositories;
 
+namespace FitnessClub.Tests;
+
+/// <summary>Проверки аналитических запросов фитнес-клуба.</summary>
+/// <param name="fixture">Фикстура с исходными данными для запросов.</param>
 public class FitnessClubTests(FitnessClubFixture fixture) : IClassFixture<FitnessClubFixture>
 {
     /// <summary>
@@ -31,19 +37,35 @@ public class FitnessClubTests(FitnessClubFixture fixture) : IClassFixture<Fitnes
     /// <summary>
     /// Проверяет доступность выбранного зала в текущий момент времени.
     /// </summary>
-    /// <param name="gymId">Идентификатор зала.</param>
-    /// <param name="expectedAvailability">Ожидаемая доступность зала.</param>
+    /// <param name="startOffsetHours">Начало занятия в часах относительно текущего момента.</param>
+    /// <param name="endOffsetHours">Окончание занятия в часах относительно текущего момента или null.</param>
+    /// <param name="expectedAvailability">Ожидаемая доступность зала после добавления занятия.</param>
     [Theory]
-    [InlineData(2, false)]
-    [InlineData(7, true)]
-    public void ShouldDetermineGymAvailability(int gymId, bool expectedAvailability)
+    [InlineData(-2, null, false)]
+    [InlineData(-2, 2, false)]
+    [InlineData(-2, -1, true)]
+    [InlineData(2, null, true)]
+    public void ShouldDetermineGymAvailability(int startOffsetHours, int? endOffsetHours, bool expectedAvailability)
     {
-        var now = fixture.ReferenceTime;
+        var store = new FitnessClubStore(fixture.Data);
+        var gyms = new GymRepository(store);
+        var sessions = new TrainingSessionRepository(store);
+        var service = new GymService(gyms, sessions);
+        var gym = gyms.Add(new Gym { Name = "Тестовый зал" });
 
-        var isAvailable = !fixture.Data.TrainingSessions.Any(session =>
-            session.Gym.Id == gymId && session.EndsAt.HasValue && session.StartsAt <= now && now < session.EndsAt.Value);
+        Assert.True(service.IsAvailable(gym.Id));
 
-        Assert.Equal(expectedAvailability, isAvailable);
+        var now = DateTime.Now;
+        sessions.Add(new TrainingSession
+        {
+            Client = fixture.Data.Clients[0],
+            Trainer = fixture.Data.Trainers[0],
+            Gym = gym,
+            StartsAt = now.AddHours(startOffsetHours),
+            EndsAt = endOffsetHours.HasValue ? now.AddHours(endOffsetHours.Value) : null
+        });
+
+        Assert.Equal(expectedAvailability, service.IsAvailable(gym.Id));
     }
 
     /// <summary>

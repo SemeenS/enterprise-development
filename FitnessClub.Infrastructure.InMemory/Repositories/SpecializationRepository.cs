@@ -1,5 +1,4 @@
 ﻿
-using FitnessClub.Domain.Data;
 using FitnessClub.Domain.Entities;
 
 namespace FitnessClub.Infrastructure.InMemory.Repositories;
@@ -7,15 +6,19 @@ namespace FitnessClub.Infrastructure.InMemory.Repositories;
 /// <summary>
 /// Репозиторий специализаций тренеров.
 /// </summary>
-public class SpecializationRepository(FitnessClubDataSeeder data)
+/// <param name="store">Хранилище текущих данных фитнес-клуба.</param>
+public class SpecializationRepository(FitnessClubStore store)
     : InMemoryRepository<Specialization>(
-        data.Specializations,
+        store.Specializations,
+        store.SyncRoot,
         specialization => specialization.Id,
         (specialization, id) => specialization.Id = id)
 {
     /// <summary>
     /// Обновить специализацию.
     /// </summary>
+    /// <param name="id">Идентификатор обновляемой сущности.</param>
+    /// <param name="specialization">Новые данные сущности.</param>
     public override bool Update(int id, Specialization specialization)
     {
         lock (SyncRoot)
@@ -37,6 +40,7 @@ public class SpecializationRepository(FitnessClubDataSeeder data)
     /// <summary>
     /// Удалить специализацию.
     /// </summary>
+    /// <param name="id">Идентификатор удаляемой сущности.</param>
     public override bool Delete(int id)
     {
         lock (SyncRoot)
@@ -49,7 +53,7 @@ public class SpecializationRepository(FitnessClubDataSeeder data)
                 return false;
             }
 
-            if (data.Trainers.Any(
+            if (store.Trainers.Any(
                 trainer => trainer.Specialization.Id == id))
             {
                 throw new InvalidOperationException(

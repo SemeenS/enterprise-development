@@ -1,6 +1,6 @@
 ﻿
-using FitnessClub.Api.Dtos.Specializations;
-using FitnessClub.Api.Services;
+using FitnessClub.Contracts.Dtos.Specializations;
+using FitnessClub.Application.Services;
 using Microsoft.AspNetCore.Mvc;
 
 namespace FitnessClub.Api.Controllers;
@@ -8,6 +8,8 @@ namespace FitnessClub.Api.Controllers;
 /// <summary>
 /// Контроллер для управления специализациями тренеров.
 /// </summary>
+/// <param name="service">Сервис для работы со специализациями.</param>
+/// <param name="logger">Сервис для записи событий в журнал.</param>
 [ApiController]
 [Route("api/specializations")]
 public class SpecializationsController(SpecializationService service, ILogger<SpecializationsController> logger) : ControllerBase
@@ -15,6 +17,7 @@ public class SpecializationsController(SpecializationService service, ILogger<Sp
     /// <summary>
     /// Получить все специализации.
     /// </summary>
+    /// <returns>Список всех специализаций.</returns>
     [HttpGet]
     public ActionResult<IReadOnlyList<SpecializationDto>> GetAll()
     {
@@ -24,6 +27,8 @@ public class SpecializationsController(SpecializationService service, ILogger<Sp
     /// <summary>
     /// Получить специализацию по идентификатору.
     /// </summary>
+    /// <param name="id">Идентификатор специализации.</param>
+    /// <returns>Данные найденной специализации.</returns>
     [HttpGet("{id:int}")]
     public ActionResult<SpecializationDto> GetById(int id)
     {
@@ -40,6 +45,8 @@ public class SpecializationsController(SpecializationService service, ILogger<Sp
     /// <summary>
     /// Создать специализацию.
     /// </summary>
+    /// <param name="dto">Данные для создания специализации.</param>
+    /// <returns>Созданная специализация.</returns>
     [HttpPost]
     public ActionResult<SpecializationDto> Create(CreateSpecializationDto dto)
     {
@@ -65,6 +72,9 @@ public class SpecializationsController(SpecializationService service, ILogger<Sp
     /// <summary>
     /// Обновить специализацию.
     /// </summary>
+    /// <param name="id">Идентификатор обновляемой специализации.</param>
+    /// <param name="dto">Новые данные специализации.</param>
+    /// <returns>Результат обновления специализации.</returns>
     [HttpPut("{id:int}")]
     public IActionResult Update(int id, CreateSpecializationDto dto)
     {
@@ -89,18 +99,18 @@ public class SpecializationsController(SpecializationService service, ILogger<Sp
     /// <summary>
     /// Удалить специализацию.
     /// </summary>
+    /// <param name="id">Идентификатор удаляемой специализации</param>
+    /// <returns>Результат удаления специализации.</returns>
     [HttpDelete("{id:int}")]
     public IActionResult Delete(int id)
     {
         try
         {
-            if (!service.Delete(id))
+            if (service.Delete(id))
             {
-                return NotFound();
+                logger.LogInformation(
+                    "Удалена специализация с ID {Id}", id);
             }
-
-            logger.LogInformation(
-                "Удалена специализация с ID {Id}", id);
 
             return NoContent();
         }

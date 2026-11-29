@@ -1,5 +1,4 @@
 ﻿
-using FitnessClub.Domain.Data;
 using FitnessClub.Domain.Entities;
 
 namespace FitnessClub.Infrastructure.InMemory.Repositories;
@@ -7,15 +6,19 @@ namespace FitnessClub.Infrastructure.InMemory.Repositories;
 /// <summary>
 /// Репозиторий тренеров фитнес-клуба.
 /// </summary>
-public class TrainerRepository(FitnessClubDataSeeder data)
+/// <param name="store">Хранилище текущих данных фитнес-клуба.</param>
+public class TrainerRepository(FitnessClubStore store)
     : InMemoryRepository<Trainer>(
-        data.Trainers,
+        store.Trainers,
+        store.SyncRoot,
         trainer => trainer.Id,
         (trainer, id) => trainer.Id = id)
 {
     /// <summary>
     /// Обновить информацию о тренере.
     /// </summary>
+    /// <param name="id">Идентификатор обновляемой сущности.</param>
+    /// <param name="trainer">Новые данные сущности.</param>
     public override bool Update(int id, Trainer trainer)
     {
         lock (SyncRoot)
@@ -28,7 +31,7 @@ public class TrainerRepository(FitnessClubDataSeeder data)
                 return false;
             }
 
-            var specialization = data.Specializations
+            var specialization = store.Specializations
                 .FirstOrDefault(s => s.Id == trainer.Specialization.Id);
 
             if (specialization is null)
@@ -51,6 +54,7 @@ public class TrainerRepository(FitnessClubDataSeeder data)
     /// <summary>
     /// Удалить тренера, если у него нет записей на занятия.
     /// </summary>
+    /// <param name="id">Идентификатор удаляемой сущности.</param>
     public override bool Delete(int id)
     {
         lock (SyncRoot)
@@ -63,7 +67,7 @@ public class TrainerRepository(FitnessClubDataSeeder data)
                 return false;
             }
 
-            if (data.TrainingSessions.Any(
+            if (store.TrainingSessions.Any(
                 session => session.Trainer.Id == id))
             {
                 throw new InvalidOperationException(

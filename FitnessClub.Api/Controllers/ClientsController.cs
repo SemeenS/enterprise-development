@@ -1,6 +1,6 @@
 ﻿
-using FitnessClub.Api.Dtos.Clients;
-using FitnessClub.Api.Services;
+using FitnessClub.Contracts.Dtos.Clients;
+using FitnessClub.Application.Services;
 using Microsoft.AspNetCore.Mvc;
 
 namespace FitnessClub.Api.Controllers;
@@ -8,6 +8,8 @@ namespace FitnessClub.Api.Controllers;
 /// <summary>
 /// Контроллер для управления клиентами фитнес-клуба.
 /// </summary>
+/// <param name="service">Сервис для работы с клиентами.</param>
+/// <param name="logger">Сервис для записи событий.</param>
 [ApiController]
 [Route("api/clients")]
 public class ClientsController(ClientService service, ILogger<ClientsController> logger) : ControllerBase
@@ -15,6 +17,7 @@ public class ClientsController(ClientService service, ILogger<ClientsController>
     /// <summary>
     /// Получить всех клиентов.
     /// </summary>
+    /// <returns>Список всех клиентов.</returns>
     [HttpGet]
     public ActionResult<IReadOnlyList<ClientDto>> GetAll()
     {
@@ -24,6 +27,7 @@ public class ClientsController(ClientService service, ILogger<ClientsController>
     /// <summary>
     /// Получить клиентов с просроченными абонементами.
     /// </summary>
+    /// <returns>Список клиентов с просроченными абонементами.</returns>
     [HttpGet("expired-subscriptions")]
     public ActionResult<IReadOnlyList<ClientDto>> GetExpiredSubscriptions()
     {
@@ -33,6 +37,8 @@ public class ClientsController(ClientService service, ILogger<ClientsController>
     /// <summary>
     /// Получить клиента по идентификатору.
     /// </summary>
+    /// <param name="id">Идентификатор клиента.</param>
+    /// <returns>Данные найденного клиента.</returns>
     [HttpGet("{id:int}")]
     public ActionResult<ClientDto> GetById(int id)
     {
@@ -49,6 +55,8 @@ public class ClientsController(ClientService service, ILogger<ClientsController>
     /// <summary>
     /// Создать нового клиента.
     /// </summary>
+    /// <param name="dto">Данные для создания клиента.</param>
+    /// <returns>Созданный клиент.</returns>
     [HttpPost]
     public ActionResult<ClientDto> Create(CreateClientDto dto)
     {
@@ -56,8 +64,7 @@ public class ClientsController(ClientService service, ILogger<ClientsController>
         {
             var client = service.Create(dto);
 
-            logger.LogInformation(
-                "Создан клиент с ID {Id}", client.Id);
+            logger.LogInformation("Создан клиент с ID {Id}", client.Id);
 
             return CreatedAtAction(
                 nameof(GetById),
@@ -77,6 +84,9 @@ public class ClientsController(ClientService service, ILogger<ClientsController>
     /// <summary>
     /// Обновить данные клиента.
     /// </summary>
+    /// <param name="id">Идентификатор обновляемого клиента.</param>
+    /// <param name="dto">Новые данные клиента.</param>
+    /// <returns>Результат обновления клиента.</returns>
     [HttpPut("{id:int}")]
     public IActionResult Update(int id, CreateClientDto dto)
     {
@@ -87,8 +97,7 @@ public class ClientsController(ClientService service, ILogger<ClientsController>
                 return NotFound();
             }
 
-            logger.LogInformation(
-                "Обновлён клиент с ID {Id}", id);
+            logger.LogInformation("Обновлён клиент с ID {Id}", id);
 
             return NoContent();
         }
@@ -105,18 +114,17 @@ public class ClientsController(ClientService service, ILogger<ClientsController>
     /// <summary>
     /// Удалить клиента.
     /// </summary>
+    /// <param name="id">Идентификатор удаляемого клиента.</param>
+    /// <returns>Результат удаления клиента.</returns>
     [HttpDelete("{id:int}")]
     public IActionResult Delete(int id)
     {
         try
         {
-            if (!service.Delete(id))
+            if (service.Delete(id))
             {
-                return NotFound();
+                logger.LogInformation("Удалён клиент с ID {Id}", id);
             }
-
-            logger.LogInformation(
-                "Удалён клиент с ID {Id}", id);
 
             return NoContent();
         }

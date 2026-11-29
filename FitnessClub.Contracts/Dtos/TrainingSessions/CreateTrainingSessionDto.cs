@@ -1,7 +1,7 @@
 ﻿
 using System.ComponentModel.DataAnnotations;
 
-namespace FitnessClub.Api.Dtos.TrainingSessions;
+namespace FitnessClub.Contracts.Dtos.TrainingSessions;
 
 /// <summary>
 /// Данные для создания и изменения записи на занятие.
@@ -26,7 +26,7 @@ public class CreateTrainingSessionDto
     public DateTime StartsAt { get; set; }
 
     /// <summary>
-    /// Дата и время окончания занятия; может отсутствовать.
+    /// Дата и время окончания занятия
     /// </summary>
     public DateTime? EndsAt { get; set; }
 
@@ -37,7 +37,7 @@ public class CreateTrainingSessionDto
     public int GymId { get; set; }
 
     /// <summary>
-    /// Признак пробного занятия.
+    /// Флаг пробного занятия.
     /// </summary>
     public bool IsTrial { get; set; }
 }

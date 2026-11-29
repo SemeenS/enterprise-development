@@ -1,7 +1,7 @@
 ﻿
 using System.ComponentModel.DataAnnotations;
 
-namespace FitnessClub.Api.Dtos.Specializations;
+namespace FitnessClub.Contracts.Dtos.Specializations;
 
 /// <summary>
 /// Данные для создания и изменения специализации.
@@ -9,7 +9,7 @@ namespace FitnessClub.Api.Dtos.Specializations;
 public class CreateSpecializationDto
 {
     /// <summary>
-    /// Название специализации тренера.
+    /// Название специализации.
     /// </summary>
     [Required]
     public required string Name { get; set; }

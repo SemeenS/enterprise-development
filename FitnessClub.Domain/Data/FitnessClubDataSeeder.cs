@@ -46,6 +46,7 @@ public class FitnessClubDataSeeder
     /// <summary>
     /// Создаёт набор данных фитнес-клуба.
     /// </summary>
+    /// <param name="referenceTime">Момент времени, относительно которого формируются начальные данные.</param>
     public FitnessClubDataSeeder(DateTime referenceTime)
     {
         Now = referenceTime;
