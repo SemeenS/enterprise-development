@@ -14,4 +14,9 @@ public class Trainer : Person
     /// Стаж работы в годах.
     /// </summary>
     public int WorkExperience { get; set; }
+
+    /// <summary>
+    /// Занятия, которые проводит тренер.
+    /// </summary>
+    public ICollection<TrainingSession> TrainingSessions { get; } = [];
 }

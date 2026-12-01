@@ -15,10 +15,45 @@ public class TrainerRepository(FitnessClubStore store)
         (trainer, id) => trainer.Id = id)
 {
     /// <summary>
+    /// Получить тренеров с занятиями из текущего расписания.
+    /// </summary>
+    /// <returns>Запрос к снимку тренеров и их занятий.</returns>
+    public override IQueryable<Trainer> Query()
+    {
+        lock (SyncRoot)
+        {
+            var sessions = store.TrainingSessions.ToLookup(session => session.Trainer.Id);
+            var trainers = new List<Trainer>(Items.Count);
+            foreach (var trainer in Items)
+            {
+                var copy = new Trainer
+                {
+                    Id = trainer.Id,
+                    FullName = trainer.FullName,
+                    PassportNumber = trainer.PassportNumber,
+                    BirthDate = trainer.BirthDate,
+                    Gender = trainer.Gender,
+                    Specialization = trainer.Specialization,
+                    WorkExperience = trainer.WorkExperience
+                };
+                foreach (var session in sessions[trainer.Id])
+                {
+                    copy.TrainingSessions.Add(session);
+                }
+
+                trainers.Add(copy);
+            }
+
+            return trainers.AsQueryable();
+        }
+    }
+
+    /// <summary>
     /// Обновить информацию о тренере.
     /// </summary>
     /// <param name="id">Идентификатор обновляемой сущности.</param>
     /// <param name="trainer">Новые данные сущности.</param>
+    /// <returns>true если запись обновлена, false если запись отсутствует.</returns>
     public override bool Update(int id, Trainer trainer)
     {
         lock (SyncRoot)
@@ -55,6 +90,7 @@ public class TrainerRepository(FitnessClubStore store)
     /// Удалить тренера, если у него нет записей на занятия.
     /// </summary>
     /// <param name="id">Идентификатор удаляемой сущности.</param>
+    /// <returns>true если запись удалена, false если запись отсутствует.</returns>
     public override bool Delete(int id)
     {
         lock (SyncRoot)

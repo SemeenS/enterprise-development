@@ -10,6 +10,7 @@ namespace FitnessClub.Api.Controllers;
 /// </summary>
 /// <param name="gymService">Сервис для работы с залами фитнес-клуба</param>
 [ApiController]
+[ProducesResponseType(StatusCodes.Status500InternalServerError)]
 [Route("api/gyms")]
 public class GymsController(GymService gymService) : ControllerBase
 {
@@ -18,6 +19,7 @@ public class GymsController(GymService gymService) : ControllerBase
     /// </summary>
     /// <returns>Список всех залов.</returns>
     [HttpGet]
+    [ProducesResponseType(StatusCodes.Status200OK)]
     public ActionResult<IReadOnlyList<GymDto>> GetAll()
     {
         return Ok(gymService.GetAll());
@@ -29,6 +31,8 @@ public class GymsController(GymService gymService) : ControllerBase
     /// <param name="id">Идентификатор зала.</param>
     /// <returns>Данные найденного зала.</returns>
     [HttpGet("{id:int}")]
+    [ProducesResponseType(StatusCodes.Status200OK)]
+    [ProducesResponseType(StatusCodes.Status404NotFound)]
     public ActionResult<GymDto> GetById(int id)
     {
         var gym = gymService.GetById(id);
@@ -47,6 +51,8 @@ public class GymsController(GymService gymService) : ControllerBase
     /// <param name="id">Идентификатор проверяемого зала.</param>
     /// <returns>Статус доступности зала.</returns>
     [HttpGet("{id:int}/availability")]
+    [ProducesResponseType(StatusCodes.Status200OK)]
+    [ProducesResponseType(StatusCodes.Status404NotFound)]
     public ActionResult<bool> GetAvailability(int id)
     {
         var availability = gymService.IsAvailable(id);
@@ -65,21 +71,17 @@ public class GymsController(GymService gymService) : ControllerBase
     /// <param name="dto">Данные для создания зала.</param>
     /// <returns>Созданный зал.</returns>
     [HttpPost]
+    [ProducesResponseType(StatusCodes.Status201Created)]
+    [ProducesResponseType(StatusCodes.Status400BadRequest)]
+    [ProducesResponseType(StatusCodes.Status409Conflict)]
     public ActionResult<GymDto> Create(CreateGymDto dto)
     {
-        try
-        {
-            var gym = gymService.Create(dto);
+        var gym = gymService.Create(dto);
 
-            return CreatedAtAction(
-                nameof(GetById),
-                new { id = gym.Id },
-                gym);
-        }
-        catch (ArgumentException ex)
-        {
-            return BadRequest(new { message = ex.Message });
-        }
+        return CreatedAtAction(
+            nameof(GetById),
+            new { id = gym.Id },
+            gym);
     }
 
     /// <summary>
@@ -89,21 +91,18 @@ public class GymsController(GymService gymService) : ControllerBase
     /// <param name="dto">Новые данные зала.</param>
     /// <returns>Результат обновления зала.</returns>
     [HttpPut("{id:int}")]
+    [ProducesResponseType(StatusCodes.Status204NoContent)]
+    [ProducesResponseType(StatusCodes.Status400BadRequest)]
+    [ProducesResponseType(StatusCodes.Status404NotFound)]
+    [ProducesResponseType(StatusCodes.Status409Conflict)]
     public IActionResult Update(int id, CreateGymDto dto)
     {
-        try
+        if (!gymService.Update(id, dto))
         {
-            if (!gymService.Update(id, dto))
-            {
-                return NotFound();
-            }
+            return NotFound();
+        }
 
-            return NoContent();
-        }
-        catch (ArgumentException ex)
-        {
-            return BadRequest(new { message = ex.Message });
-        }
+        return NoContent();
     }
 
     /// <summary>
@@ -112,17 +111,12 @@ public class GymsController(GymService gymService) : ControllerBase
     /// <param name="id">Идентификатор удаляемого зала.</param>
     /// <returns>Результат удаления зала.</returns>
     [HttpDelete("{id:int}")]
+    [ProducesResponseType(StatusCodes.Status204NoContent)]
+    [ProducesResponseType(StatusCodes.Status409Conflict)]
     public IActionResult Delete(int id)
     {
-        try
-        {
-            gymService.Delete(id);
+        gymService.Delete(id);
 
-            return NoContent();
-        }
-        catch (InvalidOperationException ex)
-        {
-            return Conflict(new { message = ex.Message });
-        }
+        return NoContent();
     }
 }

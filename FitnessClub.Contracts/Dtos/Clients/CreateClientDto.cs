@@ -13,12 +13,18 @@ public class CreateClientDto
     /// Номер паспорта клиента.
     /// </summary>
     [Required]
-    public required string PassportNumber { get; set; }
+    [MaxLength(20)]
+    public required string PassportNumber
+    {
+        get;
+        set => field = value?.Trim(' ') ?? string.Empty;
+    }
 
     /// <summary>
     /// Фамилия, имя и отчество клиента.
     /// </summary>
     [Required]
+    [MaxLength(150)]
     public required string FullName { get; set; }
 
     /// <summary>
@@ -36,6 +42,7 @@ public class CreateClientDto
     /// Контактный номер телефона клиента.
     /// </summary>
     [Required]
+    [MaxLength(32)]
     public required string PhoneNumber { get; set; }
 
     /// <summary>

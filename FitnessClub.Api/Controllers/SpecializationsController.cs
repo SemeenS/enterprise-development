@@ -11,6 +11,7 @@ namespace FitnessClub.Api.Controllers;
 /// <param name="service">Сервис для работы со специализациями.</param>
 /// <param name="logger">Сервис для записи событий в журнал.</param>
 [ApiController]
+[ProducesResponseType(StatusCodes.Status500InternalServerError)]
 [Route("api/specializations")]
 public class SpecializationsController(SpecializationService service, ILogger<SpecializationsController> logger) : ControllerBase
 {
@@ -19,6 +20,7 @@ public class SpecializationsController(SpecializationService service, ILogger<Sp
     /// </summary>
     /// <returns>Список всех специализаций.</returns>
     [HttpGet]
+    [ProducesResponseType(StatusCodes.Status200OK)]
     public ActionResult<IReadOnlyList<SpecializationDto>> GetAll()
     {
         return Ok(service.GetAll());
@@ -30,6 +32,8 @@ public class SpecializationsController(SpecializationService service, ILogger<Sp
     /// <param name="id">Идентификатор специализации.</param>
     /// <returns>Данные найденной специализации.</returns>
     [HttpGet("{id:int}")]
+    [ProducesResponseType(StatusCodes.Status200OK)]
+    [ProducesResponseType(StatusCodes.Status404NotFound)]
     public ActionResult<SpecializationDto> GetById(int id)
     {
         var specialization = service.GetById(id);
@@ -48,25 +52,21 @@ public class SpecializationsController(SpecializationService service, ILogger<Sp
     /// <param name="dto">Данные для создания специализации.</param>
     /// <returns>Созданная специализация.</returns>
     [HttpPost]
+    [ProducesResponseType(StatusCodes.Status201Created)]
+    [ProducesResponseType(StatusCodes.Status400BadRequest)]
+    [ProducesResponseType(StatusCodes.Status409Conflict)]
     public ActionResult<SpecializationDto> Create(CreateSpecializationDto dto)
     {
-        try
-        {
-            var specialization = service.Create(dto);
+        var specialization = service.Create(dto);
 
-            logger.LogInformation(
-                "Создана специализация с ID {Id}",
-                specialization.Id);
+        logger.LogInformation(
+            "Создана специализация с ID {Id}",
+            specialization.Id);
 
-            return CreatedAtAction(
-                nameof(GetById),
-                new { id = specialization.Id },
-                specialization);
-        }
-        catch (ArgumentException ex)
-        {
-            return BadRequest(ex.Message);
-        }
+        return CreatedAtAction(
+            nameof(GetById),
+            new { id = specialization.Id },
+            specialization);
     }
 
     /// <summary>
@@ -76,24 +76,21 @@ public class SpecializationsController(SpecializationService service, ILogger<Sp
     /// <param name="dto">Новые данные специализации.</param>
     /// <returns>Результат обновления специализации.</returns>
     [HttpPut("{id:int}")]
+    [ProducesResponseType(StatusCodes.Status204NoContent)]
+    [ProducesResponseType(StatusCodes.Status400BadRequest)]
+    [ProducesResponseType(StatusCodes.Status404NotFound)]
+    [ProducesResponseType(StatusCodes.Status409Conflict)]
     public IActionResult Update(int id, CreateSpecializationDto dto)
     {
-        try
+        if (!service.Update(id, dto))
         {
-            if (!service.Update(id, dto))
-            {
-                return NotFound();
-            }
-
-            logger.LogInformation(
-                "Обновлена специализация с ID {Id}", id);
-
-            return NoContent();
+            return NotFound();
         }
-        catch (ArgumentException ex)
-        {
-            return BadRequest(ex.Message);
-        }
+
+        logger.LogInformation(
+            "Обновлена специализация с ID {Id}", id);
+
+        return NoContent();
     }
 
     /// <summary>
@@ -102,21 +99,16 @@ public class SpecializationsController(SpecializationService service, ILogger<Sp
     /// <param name="id">Идентификатор удаляемой специализации</param>
     /// <returns>Результат удаления специализации.</returns>
     [HttpDelete("{id:int}")]
+    [ProducesResponseType(StatusCodes.Status204NoContent)]
+    [ProducesResponseType(StatusCodes.Status409Conflict)]
     public IActionResult Delete(int id)
     {
-        try
+        if (service.Delete(id))
         {
-            if (service.Delete(id))
-            {
-                logger.LogInformation(
-                    "Удалена специализация с ID {Id}", id);
-            }
+            logger.LogInformation(
+                "Удалена специализация с ID {Id}", id);
+        }
 
-            return NoContent();
-        }
-        catch (InvalidOperationException ex)
-        {
-            return Conflict(ex.Message);
-        }
+        return NoContent();
     }
 }

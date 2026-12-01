@@ -1,4 +1,5 @@
-﻿
+using System.Linq.Expressions;
+using System.ComponentModel.DataAnnotations;
 using FitnessClub.Contracts.Dtos.Trainers;
 using FitnessClub.Domain.Entities;
 using FitnessClub.Domain.Interfaces;
@@ -10,18 +11,18 @@ namespace FitnessClub.Application.Services;
 /// </summary>
 /// <param name="trainerRepository">Репозиторий для работы с тренерами.</param>
 /// <param name="specializationRepository">Репозиторий для работы со специализациями.</param>
-/// <param name="sessionRepository">Репозиторий для работы с занятиями.</param>
+/// <param name="clock">Часы фитнес-клуба.</param>
 public class TrainerService(
     IRepository<Trainer> trainerRepository,
     IRepository<Specialization> specializationRepository,
-    IRepository<TrainingSession> sessionRepository)
+    TimeProvider clock)
 {
     /// <summary>
     /// Получить всех тренеров.
     /// </summary>
     /// <returns>Список всех тренеров.</returns>
     public IReadOnlyList<TrainerDto> GetAll() =>
-        [.. trainerRepository.GetAll().Select(trainer => ToDto(trainer))];
+        [.. trainerRepository.Query().Select(ToDto)];
 
     /// <summary>
     /// Получить тренера по идентификатору.
@@ -30,8 +31,7 @@ public class TrainerService(
     /// <returns>Данные тренера или null, если тренер не найден.</returns>
     public TrainerDto? GetById(int id)
     {
-        var trainer = trainerRepository.GetById(id);
-        return trainer is null ? null : ToDto(trainer);
+        return trainerRepository.Query().Where(trainer => trainer.Id == id).Select(ToDto).SingleOrDefault();
     }
 
     /// <summary>
@@ -40,9 +40,9 @@ public class TrainerService(
     /// <returns>Список тренеров со стажем не менее 5 лет.</returns>
     public IReadOnlyList<TrainerDto> GetExperienced()
     {
-        return [.. trainerRepository.GetAll()
+        return [.. trainerRepository.Query()
             .Where(trainer => trainer.WorkExperience >= 5)
-            .Select(trainer => ToDto(trainer))];
+            .Select(ToDto)];
     }
 
     /// <summary>
@@ -51,21 +51,12 @@ public class TrainerService(
     /// <returns>Список пяти самых популярных тренеров с количеством проведённых тренировок.</returns>
     public IReadOnlyList<TrainerDto> GetTopFive()
     {
-        var trainerCounts = sessionRepository.GetAll()
-            .GroupBy(session => session.Trainer.Id)
-            .Select(group => new
-            {
-                TrainerId = group.Key,
-                TrainingCount = group.Count()
-            })
-            .OrderByDescending(group => group.TrainingCount)
-            .ThenBy(group => group.TrainerId)
-            .Take(5);
-
-        return [.. trainerCounts
-            .Select(item => (Trainer: trainerRepository.GetById(item.TrainerId), item.TrainingCount))
-            .Where(item => item.Trainer is not null)
-            .Select(item => ToDtoWithTrainingCount(item.Trainer!, item.TrainingCount))];
+        return [.. trainerRepository.Query()
+            .Where(trainer => trainer.TrainingSessions.Any())
+            .OrderByDescending(trainer => trainer.TrainingSessions.Count)
+            .ThenBy(trainer => trainer.Id)
+            .Take(5)
+            .Select(ToDto)];
     }
 
     /// <summary>
@@ -76,12 +67,12 @@ public class TrainerService(
     public TrainerDto Create(CreateTrainerDto dto)
     {
         Validate(dto);
-        CheckPassport(dto.PassportNumber);
 
         var specialization = GetSpecialization(dto.SpecializationId);
         var trainer = ToEntity(dto, specialization);
 
-        return ToDto(trainerRepository.Add(trainer));
+        trainerRepository.Add(trainer);
+        return GetById(trainer.Id)!;
     }
 
     /// <summary>
@@ -89,16 +80,10 @@ public class TrainerService(
     /// </summary>
     /// <param name="id">Идентификатор обновляемого тренера.</param>
     /// <param name="dto">Новые данные тренера.</param>
-    /// <returns>true, если тренер успешно обновлён, иначе false.</returns>
+    /// <returns>true если тренер успешно обновлён, иначе false.</returns>
     public bool Update(int id, CreateTrainerDto dto)
     {
-        if (trainerRepository.GetById(id) is null)
-        {
-            return false;
-        }
-
         Validate(dto);
-        CheckPassport(dto.PassportNumber, id);
 
         var specialization = GetSpecialization(dto.SpecializationId);
         var trainer = ToEntity(dto, specialization);
@@ -110,55 +95,39 @@ public class TrainerService(
     /// Удалить тренера.
     /// </summary>
     /// <param name="id">Идентификатор удаляемого тренера.</param>
-    /// <returns>true, если тренер удалён, иначе false.</returns>
+    /// <returns>true если тренер удалён, иначе false.</returns>
     public bool Delete(int id) => trainerRepository.Delete(id);
 
     /// <summary>
     /// Проверить данные тренера.
     /// </summary>
     /// <param name="dto">Данные тренера для проверки.</param>
-    private static void Validate(CreateTrainerDto dto)
+    private void Validate(CreateTrainerDto dto)
     {
         if (string.IsNullOrWhiteSpace(dto.PassportNumber) ||
             string.IsNullOrWhiteSpace(dto.FullName))
         {
-            throw new ArgumentException(
+            throw new ValidationException(
                 "Паспорт и ФИО тренера обязательны.");
         }
 
         if (!Enum.IsDefined(dto.Gender))
         {
-            throw new ArgumentException(
+            throw new ValidationException(
                 "Некорректное значение пола.");
         }
 
         if (dto.BirthDate == default ||
-            dto.BirthDate >= DateOnly.FromDateTime(DateTime.Today))
+            dto.BirthDate >= DateOnly.FromDateTime(clock.GetLocalNow().DateTime))
         {
-            throw new ArgumentException(
+            throw new ValidationException(
                 "Некорректная дата рождения.");
         }
 
         if (dto.WorkExperience < 0)
         {
-            throw new ArgumentException(
+            throw new ValidationException(
                 "Стаж работы не может быть отрицательным.");
-        }
-    }
-
-    /// <summary>
-    /// Проверить уникальность номера паспорта.
-    /// </summary>
-    /// <param name="passportNumber">Номер паспорта тренера.</param>
-    /// <param name="currentId">Идентификатор текущего тренера при обновлении.</param>
-    private void CheckPassport(string passportNumber, int? currentId = null)
-    {
-        if (trainerRepository.GetAll().Any(trainer =>
-            trainer.PassportNumber == passportNumber &&
-            trainer.Id != currentId))
-        {
-            throw new InvalidOperationException(
-                "Тренер с таким номером паспорта уже существует.");
         }
     }
 
@@ -170,7 +139,7 @@ public class TrainerService(
     private Specialization GetSpecialization(int id)
     {
         return specializationRepository.GetById(id)
-            ?? throw new ArgumentException(
+            ?? throw new ValidationException(
                 "Указанная специализация не найдена.");
     }
 
@@ -195,25 +164,15 @@ public class TrainerService(
     /// <summary>
     /// Преобразовать сущность в DTO.
     /// </summary>
-    /// <param name="trainer">Сущность тренера.</param>
-    /// <returns>DTO тренера с количеством проведённых тренировок.</returns>
-    private TrainerDto ToDto(Trainer trainer) =>
-        ToDtoWithTrainingCount(trainer, sessionRepository.GetAll().Count(session => session.Trainer.Id == trainer.Id));
-
-    /// <summary>
-    /// Преобразовать сущность в DTO с указанием количества тренировок.
-    /// </summary>
-    /// <param name="trainer">Сущность тренера.</param>
-    /// <param name="trainingCount">Количество проведённых тренировок.</param>
-    /// <returns>DTO тренера с количеством проведённых тренировок.</returns>
-    private static TrainerDto ToDtoWithTrainingCount(Trainer trainer, int trainingCount) => new(
-        trainer.Id,
-        trainer.PassportNumber,
-        trainer.FullName,
-        trainer.Gender,
-        trainer.BirthDate,
-        trainer.Specialization.Id,
-        trainer.Specialization.Name,
-        trainer.WorkExperience,
-        trainingCount);
+    private static readonly Expression<Func<Trainer, TrainerDto>> ToDto =
+        trainer => new(
+            trainer.Id,
+            trainer.PassportNumber,
+            trainer.FullName,
+            trainer.Gender,
+            trainer.BirthDate,
+            trainer.Specialization.Id,
+            trainer.Specialization.Name,
+            trainer.WorkExperience,
+            trainer.TrainingSessions.Count);
 }

@@ -6,7 +6,6 @@ namespace FitnessClub.Infrastructure.InMemory.Repositories;
 /// <summary>
 /// Базовый репозиторий для хранения сущностей в памяти.
 /// </summary>
-/// <typeparam name="T">Тип сущности.</typeparam>
 /// <param name="items">Рабочая коллекция сущностей.</param>
 /// <param name="syncRoot">Объект синхронизации рабочих коллекций.</param>
 /// <param name="getId">Функция получения идентификатора сущности.</param>
@@ -18,7 +17,13 @@ public abstract class InMemoryRepository<T>(
     Action<T, int> setId) : IRepository<T>
     where T : class
 {
+    /// <summary>
+    /// Рабочая коллекция сущностей репозитория.
+    /// </summary>
     protected readonly List<T> Items = items;
+    /// <summary>
+    /// Объект синхронизации доступа к коллекциям.
+    /// </summary>
     protected readonly object SyncRoot = syncRoot;
 
     private readonly Func<T, int> _getId = getId;
@@ -30,12 +35,12 @@ public abstract class InMemoryRepository<T>(
     /// <summary>
     /// Получить все сущности.
     /// </summary>
-    /// <returns>Список всех сущностей.</returns>
-    public IReadOnlyList<T> GetAll()
+    /// <returns>Запрос к снимку рабочей коллекции.</returns>
+    public virtual IQueryable<T> Query()
     {
         lock (SyncRoot)
         {
-            return [.. Items];
+            return Items.ToArray().AsQueryable();
         }
     }
 
@@ -43,7 +48,7 @@ public abstract class InMemoryRepository<T>(
     /// Получить сущность по идентификатору.
     /// </summary>
     /// <param name="id">Идентификатор искомой сущности.</param>
-    /// <returns>Найденная сущность или null.</returns>
+    /// <returns>Найденная сущность или null</returns>
     public T? GetById(int id)
     {
         lock (SyncRoot)
@@ -74,14 +79,14 @@ public abstract class InMemoryRepository<T>(
     /// </summary>
     /// <param name="id">Идентификатор обновляемой сущности.</param>
     /// <param name="entity">Новые данные сущности.</param>
-    /// <returns>true, если сущность обновлена, иначе false.</returns>
+    /// <returns>true если сущность обновлена, иначе false.</returns>
     public abstract bool Update(int id, T entity);
 
     /// <summary>
     /// Удалить сущность по идентификатору.
     /// </summary>
     /// <param name="id">Идентификатор удаляемой сущности.</param>
-    /// <returns>true, если сущность удалена, иначе false.</returns>
+    /// <returns>true если сущность удалена, иначе false.</returns>
     public virtual bool Delete(int id)
     {
         lock (SyncRoot)

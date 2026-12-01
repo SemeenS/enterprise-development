@@ -10,4 +10,6 @@
   <Project Path="FitnessClub.Domain/FitnessClub.Domain.csproj" />
   <Project Path="FitnessClub.Infrastructure.InMemory/FitnessClub.Infrastructure.InMemory.csproj" Id="5908cfe9-e19a-4b33-bb02-828c0b3441fa" />
   <Project Path="FitnessClub.Tests/FitnessClub.Tests.csproj" />
+  <Project Path="FitnessClub.Infrastructure.PostgreSql/FitnessClub.Infrastructure.PostgreSql.csproj" />
+  <Project Path="FitnessClub.AppHost/FitnessClub.AppHost.csproj" />
 </Solution>

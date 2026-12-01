@@ -13,12 +13,18 @@ public class CreateTrainerDto
     /// Номер паспорта тренера.
     /// </summary>
     [Required]
-    public required string PassportNumber { get; set; }
+    [MaxLength(20)]
+    public required string PassportNumber
+    {
+        get;
+        set => field = value?.Trim(' ') ?? string.Empty;
+    }
 
     /// <summary>
     /// ФИО тренера.
     /// </summary>
     [Required]
+    [MaxLength(150)]
     public required string FullName { get; set; }
 
     /// <summary>

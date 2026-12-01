@@ -1,6 +1,6 @@
-# Лабораторная работа №2 
+# Лабораторная работа №3
 
-Учебный проект по дисциплине «Разработка корпоративных приложений». Предметная область - **фитнес-клуб**.
+Учебный проект по дисциплине «Разработка корпоративных приложений». Вариант №22 — **фитнес-клуб**, база данных PostgreSQL.
 
 ## Описание проекта
 
@@ -18,32 +18,23 @@
 
 - C# и .NET 10
 - ASP.NET Core Web API
-- LINQ
-- InMemory-хранение данных в коллекциях
-- xUnit v3 для unit-тестов
-- OpenAPI
+- Entity Framework Core 10 и PostgreSQL
+- .NET Aspire 13.5
+- xUnit v3
+- OpenAPI и Scalar
 
 ## Структура решения
 
-```text
-FitnessClub.slnx
-├── FitnessClub.Domain
-│   ├── Entities                  # сущности предметной области
-│   ├── Enums                     # перечисления
-│   ├── Interfaces                # IRepository<T>
-│   └── Data                      # FitnessClubDataSeeder
-├── FitnessClub.Infrastructure.InMemory
-│   └── Repositories              # реализация хранения данных в памяти
-├── FitnessClub.Api
-│   ├── Controllers               # HTTP-эндпоинты
-│   ├── Services                  # логика приложения и аналитика
-│   ├── Dtos                      # объекты для приёма и передачи данных
-│   ├── Program.cs                # настройка и запуск сервера
-│   └── FitnessClub.Api.http      # примеры HTTP-запросов
-└── FitnessClub.Tests
-    ├── FitnessClubFixture.cs     # подготовка тестовых данных
-    └── FitnessClubTests.cs       # тесты аналитических LINQ-запросов
-```
+| Проект | Назначение |
+|---|---|
+| FitnessClub.Api | HTTP-контроллеры, обработка ошибок и OpenAPI |
+| FitnessClub.Application | Сервисы, правила предметной области и аналитические запросы |
+| FitnessClub.Contracts | DTO запросов и ответов |
+| FitnessClub.Domain | Сущности, интерфейс репозитория и исходные данные |
+| FitnessClub.Infrastructure.PostgreSql | Контекст EF Core, репозиторий и миграции |
+| FitnessClub.AppHost | Запуск API и PostgreSQL |
+| FitnessClub.Infrastructure.InMemory | Репозитории для модульных тестов |
+| FitnessClub.Tests | Модульные тесты |
 
 ## CRUD API
 
@@ -70,28 +61,30 @@ FitnessClub.slnx
 
 ## Хранение данных
 
-Данные хранятся в оперативной памяти через репозитории, реализующие интерфейс `IRepository<T>`. При запуске приложения `FitnessClubDataSeeder` создаёт исходный набор: по 10 клиентов, тренеров, специализаций и залов, а также 20 записей на занятия.
+При запуске API применяет новые миграции. При первом запуске они создают таблицы и добавляют по 10 клиентов, тренеров, специализаций и залов, а также 20 занятий. Даты абонементов и занятий привязаны к первому запуску. PostgreSQL хранит данные в томе `fitnessclub-postgres-data`. Повторный запуск использует тот же том.
+
+Номера паспортов уникальны отдельно среди клиентов и среди тренеров. Названия залов и специализаций уникальны. Удаление записи, на которую ссылается другая запись, возвращает HTTP 409. Зал занят с момента начала занятия до его окончания. Если окончание пропущено, длительность занятия составляет один час. Расписание и границы текущего месяца определяются по времени Самары (`Europe/Samara`).
 
 ## Запуск
 
-Требуется установленный **.NET 10 SDK**.
+Требуются .NET 10 SDK и запущенный Docker с Linux-контейнерами. Выполняйте команды из корня репозитория в PowerShell. Если пароль базы ещё не настроен, один раз сохраните его в User Secrets.
 
-Из корня репозитория выполнить:
-
-```bash
-dotnet restore FitnessClub.slnx
-dotnet build FitnessClub.slnx
-dotnet run --project FitnessClub.Api --launch-profile https
+```powershell
+dotnet user-secrets set "Parameters:postgres-password" ([guid]::NewGuid().ToString("N")) --project FitnessClub.AppHost
 ```
 
-При запуске с профилем `https` сервер доступен по адресу `https://localhost:7165`.
+При следующих запусках с тем же томом AppHost использует сохранённый пароль. Запустите приложение.
+
+```powershell
+dotnet run --project FitnessClub.AppHost --launch-profile http
+```
+
+Откройте ссылку на Aspire Dashboard из консоли. Выберите HTTP-адрес ресурса `api` и откройте `/scalar`. Для проверки вызовите `GET /api/trainers/top-5`. На исходных данных тренеры с ID 11–15 имеют соответственно 6, 5, 4, 3 и 2 занятия. Создайте зал через `POST /api/gyms`, перезапустите AppHost и прочитайте запись по полученному ID.
 
 ## Тестирование
 
-Для запуска существующих unit-тестов:
-
-```bash
-dotnet test FitnessClub.slnx
+```powershell
+dotnet test FitnessClub.Tests -c Release
 ```
 
-В `FitnessClub.Tests` реализованы тесты пяти аналитических LINQ-запросов из первой лабораторной; проверка доступности зала включает два тестовых случая (всего **6**).
+Модульные тесты работают с данными в памяти. Среди проверок — доступность зала на границах занятия, выбор месяца по времени Самары и топ-5 тренеров с количеством занятий у каждого.

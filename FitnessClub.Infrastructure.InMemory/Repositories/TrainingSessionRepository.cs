@@ -19,6 +19,7 @@ public class TrainingSessionRepository(FitnessClubStore store)
     /// </summary>
     /// <param name="id">Идентификатор обновляемой сущности.</param>
     /// <param name="session">Новые данные сущности.</param>
+    /// <returns>true если запись обновлена, false если запись отсутствует.</returns>
     public override bool Update(int id, TrainingSession session)
     {
         lock (SyncRoot)

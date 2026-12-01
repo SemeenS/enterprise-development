@@ -1,4 +1,4 @@
-﻿
+using System.ComponentModel.DataAnnotations;
 using FitnessClub.Contracts.Dtos.Specializations;
 using FitnessClub.Domain.Entities;
 using FitnessClub.Domain.Interfaces;
@@ -15,7 +15,7 @@ public class SpecializationService(IRepository<Specialization> repository)
     /// Получить все специализации.
     /// </summary>
     /// <returns>Список всех специализаций.</returns>
-    public IReadOnlyList<SpecializationDto> GetAll() => [.. repository.GetAll().Select(ToDto)];
+    public IReadOnlyList<SpecializationDto> GetAll() => [.. repository.Query().Select(ToDto)];
 
     /// <summary>
     /// Получить специализацию по идентификатору.
@@ -42,7 +42,7 @@ public class SpecializationService(IRepository<Specialization> repository)
 
         var specialization = new Specialization
         {
-            Name = dto.Name
+            Name = dto.Name.Trim()
         };
 
         return ToDto(repository.Add(specialization));
@@ -56,16 +56,11 @@ public class SpecializationService(IRepository<Specialization> repository)
     /// <returns>true если специализация успешно обновлена, иначе false.</returns>
     public bool Update(int id, CreateSpecializationDto dto)
     {
-        if (repository.GetById(id) is null)
-        {
-            return false;
-        }
-
         Validate(dto);
 
         var specialization = new Specialization
         {
-            Name = dto.Name
+            Name = dto.Name.Trim()
         };
 
         return repository.Update(id, specialization);
@@ -86,7 +81,7 @@ public class SpecializationService(IRepository<Specialization> repository)
     {
         if (string.IsNullOrWhiteSpace(dto.Name))
         {
-            throw new ArgumentException(
+            throw new ValidationException(
                 "Название не может быть пустым.");
         }
     }

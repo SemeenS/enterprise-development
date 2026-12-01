@@ -1,10 +1,13 @@
 using FitnessClub.Application.Services;
+using FitnessClub.Domain;
 using FitnessClub.Domain.Entities;
 using FitnessClub.Infrastructure.InMemory.Repositories;
 
 namespace FitnessClub.Tests;
 
-/// <summary>Проверки аналитических запросов фитнес-клуба.</summary>
+/// <summary>
+/// Проверки аналитических запросов фитнес-клуба.
+/// </summary>
 /// <param name="fixture">Фикстура с исходными данными для запросов.</param>
 public class FitnessClubTests(FitnessClubFixture fixture) : IClassFixture<FitnessClubFixture>
 {
@@ -41,7 +44,10 @@ public class FitnessClubTests(FitnessClubFixture fixture) : IClassFixture<Fitnes
     /// <param name="endOffsetHours">Окончание занятия в часах относительно текущего момента или null.</param>
     /// <param name="expectedAvailability">Ожидаемая доступность зала после добавления занятия.</param>
     [Theory]
-    [InlineData(-2, null, false)]
+    [InlineData(-2, null, true)]
+    [InlineData(0, null, false)]
+    [InlineData(-1, null, true)]
+    [InlineData(-1, 0, true)]
     [InlineData(-2, 2, false)]
     [InlineData(-2, -1, true)]
     [InlineData(2, null, true)]
@@ -50,12 +56,12 @@ public class FitnessClubTests(FitnessClubFixture fixture) : IClassFixture<Fitnes
         var store = new FitnessClubStore(fixture.Data);
         var gyms = new GymRepository(store);
         var sessions = new TrainingSessionRepository(store);
-        var service = new GymService(gyms, sessions);
+        var service = new GymService(gyms, sessions, new FixedClock(fixture.ReferenceTime));
         var gym = gyms.Add(new Gym { Name = "Тестовый зал" });
 
         Assert.True(service.IsAvailable(gym.Id));
 
-        var now = DateTime.Now;
+        var now = fixture.ReferenceTime;
         sessions.Add(new TrainingSession
         {
             Client = fixture.Data.Clients[0],
@@ -118,15 +124,50 @@ public class FitnessClubTests(FitnessClubFixture fixture) : IClassFixture<Fitnes
     [Fact]
     public void ShouldReturnFiveMostPopularTrainers()
     {
-        int[] expectedTrainerIds = [11, 12, 13, 14, 15];
+        var store = new FitnessClubStore(fixture.Data);
+        var service = new TrainerService(new TrainerRepository(store),
+            new SpecializationRepository(store), new FixedClock(fixture.ReferenceTime));
 
-        var actualTrainerIds = fixture.Data.TrainingSessions
-            .GroupBy(session => session.Trainer)
-            .OrderByDescending(group => group.Count())
-            .Take(5)
-            .Select(group => group.Key.Id)
-            .ToArray();
+        var trainers = service.GetTopFive();
 
-        Assert.Equal(expectedTrainerIds, actualTrainerIds);
+        Assert.Equal([(11, 6), (12, 5), (13, 4), (14, 3), (15, 2)],
+            trainers.Select(trainer => (trainer.Id, trainer.TrainingCount)));
+    }
+
+    /// <summary>
+    /// Проверяет выборку за сентябрь, когда по UTC ещё август.
+    /// </summary>
+    [Fact]
+    public void ShouldUseClubMonthWhenUtcIsStillInAugust()
+    {
+        var store = new FitnessClubStore(fixture.Data);
+        var clock = new MonthBoundaryClock();
+        var sessions = new TrainingSessionService(new TrainingSessionRepository(store),
+            new ClientRepository(store), new TrainerRepository(store), new GymRepository(store), clock);
+
+        Assert.Equal(new DateTime(2026, 9, 1, 1, 0, 0), clock.GetLocalNow().DateTime);
+        Assert.Equal([1, 2, 3], sessions.GetCurrentMonthByGym(1)!.Select(session => session.Id));
+    }
+
+    /// <summary>
+    /// Часы для проверки смены месяца в часовом поясе клуба.
+    /// </summary>
+    private sealed class MonthBoundaryClock : TimeProvider
+    {
+        /// <inheritdoc />
+        public override TimeZoneInfo LocalTimeZone => new ClubTimeProvider().LocalTimeZone;
+
+        /// <inheritdoc />
+        public override DateTimeOffset GetUtcNow() => new(2026, 8, 31, 21, 0, 0, TimeSpan.Zero);
+    }
+
+    /// <summary>
+    /// Часы с фиксированным моментом для проверки доступности зала.
+    /// </summary>
+    /// <param name="now">Момент, в который проверяется зал.</param>
+    private sealed class FixedClock(DateTime now) : TimeProvider
+    {
+        /// <inheritdoc />
+        public override DateTimeOffset GetUtcNow() => new DateTimeOffset(now).ToUniversalTime();
     }
 }

@@ -19,6 +19,7 @@ public class SpecializationRepository(FitnessClubStore store)
     /// </summary>
     /// <param name="id">Идентификатор обновляемой сущности.</param>
     /// <param name="specialization">Новые данные сущности.</param>
+    /// <returns>true если запись обновлена, false если запись отсутствует.</returns>
     public override bool Update(int id, Specialization specialization)
     {
         lock (SyncRoot)
@@ -41,6 +42,7 @@ public class SpecializationRepository(FitnessClubStore store)
     /// Удалить специализацию.
     /// </summary>
     /// <param name="id">Идентификатор удаляемой сущности.</param>
+    /// <returns>true если запись удалена, false если запись отсутствует.</returns>
     public override bool Delete(int id)
     {
         lock (SyncRoot)
