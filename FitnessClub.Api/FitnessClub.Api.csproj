@@ -17,6 +17,7 @@
 		<ProjectReference Include="..\FitnessClub.Infrastructure.PostgreSql\FitnessClub.Infrastructure.PostgreSql.csproj" />
 		<ProjectReference Include="..\FitnessClub.Contracts\FitnessClub.Contracts.csproj" />
 		<ProjectReference Include="..\FitnessClub.Application\FitnessClub.Application.csproj" />
+		<ProjectReference Include="..\FitnessClub.ServiceDefaults\FitnessClub.ServiceDefaults.csproj" />
 	</ItemGroup>
 
 </Project>

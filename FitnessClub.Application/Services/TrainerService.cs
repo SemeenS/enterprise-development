@@ -3,6 +3,8 @@ using System.ComponentModel.DataAnnotations;
 using FitnessClub.Contracts.Dtos.Trainers;
 using FitnessClub.Domain.Entities;
 using FitnessClub.Domain.Interfaces;
+using ContractGender = FitnessClub.Contracts.Enums.Gender;
+using DomainGender = FitnessClub.Domain.Enums.Gender;
 
 namespace FitnessClub.Application.Services;
 
@@ -15,55 +17,48 @@ namespace FitnessClub.Application.Services;
 public class TrainerService(
     IRepository<Trainer> trainerRepository,
     IRepository<Specialization> specializationRepository,
-    TimeProvider clock)
+    TimeProvider clock) : ITrainerService
 {
-    /// <summary>
-    /// Получить всех тренеров.
-    /// </summary>
-    /// <returns>Список всех тренеров.</returns>
+    /// <inheritdoc />
     public IReadOnlyList<TrainerDto> GetAll() =>
-        [.. trainerRepository.Query().Select(ToDto)];
+        [.. trainerRepository.Query().Select(_toDto)];
 
-    /// <summary>
-    /// Получить тренера по идентификатору.
-    /// </summary>
-    /// <param name="id">Идентификатор тренера.</param>
-    /// <returns>Данные тренера или null, если тренер не найден.</returns>
+    /// <inheritdoc />
     public TrainerDto? GetById(int id)
     {
-        return trainerRepository.Query().Where(trainer => trainer.Id == id).Select(ToDto).SingleOrDefault();
+        return trainerRepository.Query().Where(trainer => trainer.Id == id).Select(_toDto).SingleOrDefault();
     }
 
-    /// <summary>
-    /// Получить тренеров со стажем не менее 5 лет.
-    /// </summary>
-    /// <returns>Список тренеров со стажем не менее 5 лет.</returns>
+    /// <inheritdoc />
     public IReadOnlyList<TrainerDto> GetExperienced()
     {
         return [.. trainerRepository.Query()
             .Where(trainer => trainer.WorkExperience >= 5)
-            .Select(ToDto)];
+            .Select(_toDto)];
     }
 
-    /// <summary>
-    /// Получить пять самых популярных тренеров.
-    /// </summary>
-    /// <returns>Список пяти самых популярных тренеров с количеством проведённых тренировок.</returns>
-    public IReadOnlyList<TrainerDto> GetTopFive()
+    /// <inheritdoc />
+    public IReadOnlyList<PopularTrainerDto> GetTopFive()
     {
         return [.. trainerRepository.Query()
             .Where(trainer => trainer.TrainingSessions.Any())
             .OrderByDescending(trainer => trainer.TrainingSessions.Count)
             .ThenBy(trainer => trainer.Id)
             .Take(5)
-            .Select(ToDto)];
+            .Select(trainer => new PopularTrainerDto(
+                new TrainerDto(
+                    trainer.Id,
+                    trainer.PassportNumber,
+                    trainer.FullName,
+                    (ContractGender)trainer.Gender,
+                    trainer.BirthDate,
+                    trainer.Specialization.Id,
+                    trainer.Specialization.Name,
+                    trainer.WorkExperience),
+                trainer.TrainingSessions.Count))];
     }
 
-    /// <summary>
-    /// Создать нового тренера.
-    /// </summary>
-    /// <param name="dto">Данные для создания тренера.</param>
-    /// <returns>Созданный тренер.</returns>
+    /// <inheritdoc />
     public TrainerDto Create(CreateTrainerDto dto)
     {
         Validate(dto);
@@ -75,12 +70,7 @@ public class TrainerService(
         return GetById(trainer.Id)!;
     }
 
-    /// <summary>
-    /// Обновить информацию о тренере.
-    /// </summary>
-    /// <param name="id">Идентификатор обновляемого тренера.</param>
-    /// <param name="dto">Новые данные тренера.</param>
-    /// <returns>true если тренер успешно обновлён, иначе false.</returns>
+    /// <inheritdoc />
     public bool Update(int id, CreateTrainerDto dto)
     {
         Validate(dto);
@@ -91,11 +81,7 @@ public class TrainerService(
         return trainerRepository.Update(id, trainer);
     }
 
-    /// <summary>
-    /// Удалить тренера.
-    /// </summary>
-    /// <param name="id">Идентификатор удаляемого тренера.</param>
-    /// <returns>true если тренер удалён, иначе false.</returns>
+    /// <inheritdoc />
     public bool Delete(int id) => trainerRepository.Delete(id);
 
     /// <summary>
@@ -155,7 +141,7 @@ public class TrainerService(
         {
             PassportNumber = dto.PassportNumber,
             FullName = dto.FullName,
-            Gender = dto.Gender,
+            Gender = (DomainGender)dto.Gender,
             BirthDate = dto.BirthDate,
             Specialization = specialization,
             WorkExperience = dto.WorkExperience
@@ -164,15 +150,14 @@ public class TrainerService(
     /// <summary>
     /// Преобразовать сущность в DTO.
     /// </summary>
-    private static readonly Expression<Func<Trainer, TrainerDto>> ToDto =
+    private static readonly Expression<Func<Trainer, TrainerDto>> _toDto =
         trainer => new(
             trainer.Id,
             trainer.PassportNumber,
             trainer.FullName,
-            trainer.Gender,
+            (ContractGender)trainer.Gender,
             trainer.BirthDate,
             trainer.Specialization.Id,
             trainer.Specialization.Name,
-            trainer.WorkExperience,
-            trainer.TrainingSessions.Count);
+            trainer.WorkExperience);
 }

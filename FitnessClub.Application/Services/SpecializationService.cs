@@ -9,19 +9,12 @@ namespace FitnessClub.Application.Services;
 /// Сервис для работы со специализациями.
 /// </summary>
 /// <param name="repository">Репозиторий для работы со специализациями.</param>
-public class SpecializationService(IRepository<Specialization> repository)
+public class SpecializationService(IRepository<Specialization> repository) : ISpecializationService
 {
-    /// <summary>
-    /// Получить все специализации.
-    /// </summary>
-    /// <returns>Список всех специализаций.</returns>
+    /// <inheritdoc />
     public IReadOnlyList<SpecializationDto> GetAll() => [.. repository.Query().Select(ToDto)];
 
-    /// <summary>
-    /// Получить специализацию по идентификатору.
-    /// </summary>
-    /// <param name="id">Идентификатор специализации.</param>
-    /// <returns>Данные специализации или null если специализация не найдена.</returns>
+    /// <inheritdoc />
     public SpecializationDto? GetById(int id)
     {
         var specialization = repository.GetById(id);
@@ -31,11 +24,7 @@ public class SpecializationService(IRepository<Specialization> repository)
             : ToDto(specialization);
     }
 
-    /// <summary>
-    /// Создать новую специализацию.
-    /// </summary>
-    /// <param name="dto">Данные для создания специализации.</param>
-    /// <returns>Созданная специализация.</returns>
+    /// <inheritdoc />
     public SpecializationDto Create(CreateSpecializationDto dto)
     {
         Validate(dto);
@@ -48,12 +37,7 @@ public class SpecializationService(IRepository<Specialization> repository)
         return ToDto(repository.Add(specialization));
     }
 
-    /// <summary>
-    /// Обновить специализацию.
-    /// </summary>
-    /// <param name="id">Идентификатор обновляемой специализации.</param>
-    /// <param name="dto">Новые данные специализации.</param>
-    /// <returns>true если специализация успешно обновлена, иначе false.</returns>
+    /// <inheritdoc />
     public bool Update(int id, CreateSpecializationDto dto)
     {
         Validate(dto);
@@ -66,11 +50,7 @@ public class SpecializationService(IRepository<Specialization> repository)
         return repository.Update(id, specialization);
     }
 
-    /// <summary>
-    /// Удалить специализацию.
-    /// </summary>
-    /// <param name="id">Идентификатор удаляемой специализации.</param>
-    /// <returns>true если специализация удалена, иначе false.</returns>
+    /// <inheritdoc />
     public bool Delete(int id) => repository.Delete(id);
 
     /// <summary>

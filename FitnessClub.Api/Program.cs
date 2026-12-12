@@ -1,16 +1,18 @@
 
-using FitnessClub.Application.Services;
 using FitnessClub.Api;
-using FitnessClub.Infrastructure.PostgreSql;
-using Microsoft.EntityFrameworkCore;
-using Npgsql;
+using FitnessClub.Application.Services;
 using FitnessClub.Domain;
 using FitnessClub.Domain.Interfaces;
+using FitnessClub.Infrastructure.PostgreSql;
 using FitnessClub.Infrastructure.PostgreSql.Repositories;
+using FitnessClub.ServiceDefaults;
+using Microsoft.EntityFrameworkCore;
+using Npgsql;
 using Scalar.AspNetCore;
 
 var builder = WebApplication.CreateBuilder(args);
 
+builder.AddServiceDefaults();
 builder.Services.AddControllers();
 builder.Services.AddOpenApi();
 
@@ -20,20 +22,25 @@ builder.Services.AddExceptionHandler<ApiExceptionHandler>();
 builder.Services.AddSingleton<TimeProvider, ClubTimeProvider>();
 
 // База данных и репозитории.
-var connection = builder.Configuration.GetConnectionString("fitnessclub")
-    ?? throw new InvalidOperationException("Укажите строку подключения к базе fitnessclub.");
-builder.Services.AddDbContext<FitnessClubContext>(options => options.UseNpgsql(new NpgsqlConnectionStringBuilder(connection)
-{
-    Timezone = ClubTimeProvider.TimeZoneId
-}.ConnectionString));
+builder.AddNpgsqlDbContext<FitnessClubContext>("fitnessclub",
+    settings =>
+    {
+        var connection = settings.ConnectionString
+            ?? throw new InvalidOperationException("Укажите строку подключения к базе fitnessclub.");
+        settings.ConnectionString = new NpgsqlConnectionStringBuilder(connection)
+        {
+            Timezone = ClubTimeProvider.TimeZoneId
+        }.ConnectionString;
+    },
+    options => options.UseSnakeCaseNamingConvention());
 builder.Services.AddScoped(typeof(IRepository<>), typeof(PostgreSqlRepository<>));
 
 // Сервисы.
-builder.Services.AddScoped<ClientService>();
-builder.Services.AddScoped<TrainerService>();
-builder.Services.AddScoped<SpecializationService>();
-builder.Services.AddScoped<GymService>();
-builder.Services.AddScoped<TrainingSessionService>();
+builder.Services.AddScoped<IClientService, ClientService>();
+builder.Services.AddScoped<ITrainerService, TrainerService>();
+builder.Services.AddScoped<ISpecializationService, SpecializationService>();
+builder.Services.AddScoped<IGymService, GymService>();
+builder.Services.AddScoped<ITrainingSessionService, TrainingSessionService>();
 
 var app = builder.Build();
 

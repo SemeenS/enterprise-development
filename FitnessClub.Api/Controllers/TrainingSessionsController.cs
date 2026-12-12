@@ -12,7 +12,7 @@ namespace FitnessClub.Api.Controllers;
 [ApiController]
 [ProducesResponseType(StatusCodes.Status500InternalServerError)]
 [Route("api/training-sessions")]
-public class TrainingSessionsController(TrainingSessionService service) : ControllerBase
+public class TrainingSessionsController(ITrainingSessionService service) : ControllerBase
 {
     /// <summary>
     /// Получить все записи на занятия.

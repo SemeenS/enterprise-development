@@ -2,6 +2,8 @@ using System.ComponentModel.DataAnnotations;
 using FitnessClub.Contracts.Dtos.Clients;
 using FitnessClub.Domain.Entities;
 using FitnessClub.Domain.Interfaces;
+using ContractGender = FitnessClub.Contracts.Enums.Gender;
+using DomainGender = FitnessClub.Domain.Enums.Gender;
 
 namespace FitnessClub.Application.Services;
 
@@ -12,29 +14,19 @@ namespace FitnessClub.Application.Services;
 /// <param name="clock">Часы фитнес-клуба.</param>
 public class ClientService(
     IRepository<Client> repository,
-    TimeProvider clock)
+    TimeProvider clock) : IClientService
 {
-    /// <summary>
-    /// Получить всех клиентов.
-    /// </summary>
-    /// <returns>Список всех клиентов.</returns>
+    /// <inheritdoc />
     public IReadOnlyList<ClientDto> GetAll() => [.. repository.Query().Select(ToDto)];
 
-    /// <summary>
-    /// Получить клиента по идентификатору.
-    /// </summary>
-    /// <param name="id">Идентификатор клиента.</param>
-    /// <returns>Данные клиента или null если клиент не найден.</returns>
+    /// <inheritdoc />
     public ClientDto? GetById(int id)
     {
         var client = repository.GetById(id);
         return client is null ? null : ToDto(client);
     }
 
-    /// <summary>
-    /// Получить клиентов с просроченными абонементами.
-    /// </summary>
-    /// <returns>Список клиентов с просроченными абонементами.</returns>
+    /// <inheritdoc />
     public IReadOnlyList<ClientDto> GetExpiredSubscriptions()
     {
         var today = DateOnly.FromDateTime(clock.GetLocalNow().DateTime);
@@ -45,11 +37,7 @@ public class ClientService(
             .Select(ToDto)];
     }
 
-    /// <summary>
-    /// Добавить нового клиента.
-    /// </summary>
-    /// <param name="dto">Данные для создания клиента.</param>
-    /// <returns>Созданный клиент.</returns>
+    /// <inheritdoc />
     public ClientDto Create(CreateClientDto dto)
     {
         Validate(dto);
@@ -58,12 +46,7 @@ public class ClientService(
         return ToDto(repository.Add(client));
     }
 
-    /// <summary>
-    /// Обновить данные клиента.
-    /// </summary>
-    /// <param name="id">Идентификатор обновляемого клиента.</param>
-    /// <param name="dto">Новые данные клиента.</param>
-    /// <returns>true если клиент успешно обновлён, иначе false.</returns>
+    /// <inheritdoc />
     public bool Update(int id, CreateClientDto dto)
     {
         Validate(dto);
@@ -71,11 +54,7 @@ public class ClientService(
         return repository.Update(id, ToEntity(dto));
     }
 
-    /// <summary>
-    /// Удалить клиента.
-    /// </summary>
-    /// <param name="id">Идентификатор удаляемого клиента.</param>
-    /// <returns>true если клиент удалён, иначе false.</returns>
+    /// <inheritdoc />
     public bool Delete(int id) => repository.Delete(id);
 
     /// <summary>
@@ -108,7 +87,7 @@ public class ClientService(
     {
         PassportNumber = dto.PassportNumber,
         FullName = dto.FullName,
-        Gender = dto.Gender,
+        Gender = (DomainGender)dto.Gender,
         BirthDate = dto.BirthDate,
         PhoneNumber = dto.PhoneNumber,
         SubscriptionStartDate = dto.SubscriptionStartDate,
@@ -124,7 +103,7 @@ public class ClientService(
         client.Id,
         client.PassportNumber,
         client.FullName,
-        client.Gender,
+        (ContractGender)client.Gender,
         client.BirthDate,
         client.PhoneNumber,
         client.SubscriptionStartDate,

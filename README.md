@@ -19,7 +19,7 @@
 - C# и .NET 10
 - ASP.NET Core Web API
 - Entity Framework Core 10 и PostgreSQL
-- .NET Aspire 13.5
+- .NET Aspire 13.6.5
 - xUnit v3
 - OpenAPI и Scalar
 
@@ -32,6 +32,7 @@
 | FitnessClub.Contracts | DTO запросов и ответов |
 | FitnessClub.Domain | Сущности, интерфейс репозитория и исходные данные |
 | FitnessClub.Infrastructure.PostgreSql | Контекст EF Core, репозиторий и миграции |
+| FitnessClub.ServiceDefaults | Общие настройки телеметрии Aspire |
 | FitnessClub.AppHost | Запуск API и PostgreSQL |
 | FitnessClub.Infrastructure.InMemory | Репозитории для модульных тестов |
 | FitnessClub.Tests | Модульные тесты |
@@ -67,12 +68,15 @@
 
 ## Запуск
 
-Требуются .NET 10 SDK и запущенный Docker с Linux-контейнерами. Выполнять команды из корня репозитория в PowerShell. 
+Требуются .NET 10 SDK и запущенный Docker с Linux-контейнерами. Выполнять команды из корня репозитория в PowerShell.
+
+Перед первым запуском задайте пароль PostgreSQL. Если пароль уже настроен для существующего тома, пропустите этот шаг.
 
 ```powershell
 dotnet user-secrets set "Parameters:postgres-password" ([guid]::NewGuid().ToString("N")) --project FitnessClub.AppHost
 ```
 
+Запустите AppHost.
 
 ```powershell
 dotnet run --project FitnessClub.AppHost --launch-profile http

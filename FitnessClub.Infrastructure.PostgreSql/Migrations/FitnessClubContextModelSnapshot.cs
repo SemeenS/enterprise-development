@@ -26,47 +26,58 @@ namespace FitnessClub.Infrastructure.PostgreSql.Migrations
                 {
                     b.Property<int>("Id")
                         .ValueGeneratedOnAdd()
-                        .HasColumnType("integer");
+                        .HasColumnType("integer")
+                        .HasColumnName("id");
 
                     NpgsqlPropertyBuilderExtensions.UseIdentityByDefaultColumn(b.Property<int>("Id"));
 
                     b.Property<DateOnly>("BirthDate")
-                        .HasColumnType("date");
+                        .HasColumnType("date")
+                        .HasColumnName("birth_date");
 
                     b.Property<string>("FullName")
                         .IsRequired()
                         .HasMaxLength(150)
-                        .HasColumnType("character varying(150)");
+                        .HasColumnType("character varying(150)")
+                        .HasColumnName("full_name");
 
                     b.Property<int>("Gender")
-                        .HasColumnType("integer");
+                        .HasColumnType("integer")
+                        .HasColumnName("gender");
 
                     b.Property<string>("PassportNumber")
                         .IsRequired()
                         .HasMaxLength(20)
-                        .HasColumnType("character varying(20)");
+                        .HasColumnType("character varying(20)")
+                        .HasColumnName("passport_number");
 
                     b.Property<string>("PhoneNumber")
                         .IsRequired()
                         .HasMaxLength(32)
-                        .HasColumnType("character varying(32)");
+                        .HasColumnType("character varying(32)")
+                        .HasColumnName("phone_number");
 
                     b.Property<DateOnly>("SubscriptionEndDate")
-                        .HasColumnType("date");
+                        .HasColumnType("date")
+                        .HasColumnName("subscription_end_date");
 
                     b.Property<DateOnly>("SubscriptionStartDate")
-                        .HasColumnType("date");
+                        .HasColumnType("date")
+                        .HasColumnName("subscription_start_date");
 
-                    b.HasKey("Id");
+                    b.HasKey("Id")
+                        .HasName("pk_clients");
 
                     b.HasIndex("PassportNumber")
-                        .IsUnique();
+                        .IsUnique()
+                        .HasDatabaseName("ix_clients_passport_number");
 
-                    b.HasIndex("SubscriptionEndDate");
+                    b.HasIndex("SubscriptionEndDate")
+                        .HasDatabaseName("ix_clients_subscription_end_date");
 
-                    b.ToTable("Clients", null, t =>
+                    b.ToTable("clients", null, t =>
                         {
-                            t.HasCheckConstraint("CK_Clients_PassportNumber", "length(\"PassportNumber\") > 0 AND \"PassportNumber\" = btrim(\"PassportNumber\")");
+                            t.HasCheckConstraint("ck_clients_passport_number", "length(passport_number) > 0 AND passport_number = btrim(passport_number)");
                         });
 
                     b.HasData(
@@ -186,21 +197,25 @@ namespace FitnessClub.Infrastructure.PostgreSql.Migrations
                 {
                     b.Property<int>("Id")
                         .ValueGeneratedOnAdd()
-                        .HasColumnType("integer");
+                        .HasColumnType("integer")
+                        .HasColumnName("id");
 
                     NpgsqlPropertyBuilderExtensions.UseIdentityByDefaultColumn(b.Property<int>("Id"));
 
                     b.Property<string>("Name")
                         .IsRequired()
                         .HasMaxLength(100)
-                        .HasColumnType("character varying(100)");
+                        .HasColumnType("character varying(100)")
+                        .HasColumnName("name");
 
-                    b.HasKey("Id");
+                    b.HasKey("Id")
+                        .HasName("pk_gyms");
 
                     b.HasIndex("Name")
-                        .IsUnique();
+                        .IsUnique()
+                        .HasDatabaseName("ix_gyms_name");
 
-                    b.ToTable("Gyms", (string)null);
+                    b.ToTable("gyms", (string)null);
 
                     b.HasData(
                         new
@@ -259,21 +274,25 @@ namespace FitnessClub.Infrastructure.PostgreSql.Migrations
                 {
                     b.Property<int>("Id")
                         .ValueGeneratedOnAdd()
-                        .HasColumnType("integer");
+                        .HasColumnType("integer")
+                        .HasColumnName("id");
 
                     NpgsqlPropertyBuilderExtensions.UseIdentityByDefaultColumn(b.Property<int>("Id"));
 
                     b.Property<string>("Name")
                         .IsRequired()
                         .HasMaxLength(100)
-                        .HasColumnType("character varying(100)");
+                        .HasColumnType("character varying(100)")
+                        .HasColumnName("name");
 
-                    b.HasKey("Id");
+                    b.HasKey("Id")
+                        .HasName("pk_specializations");
 
                     b.HasIndex("Name")
-                        .IsUnique();
+                        .IsUnique()
+                        .HasDatabaseName("ix_specializations_name");
 
-                    b.ToTable("Specializations", (string)null);
+                    b.ToTable("specializations", (string)null);
 
                     b.HasData(
                         new
@@ -332,42 +351,52 @@ namespace FitnessClub.Infrastructure.PostgreSql.Migrations
                 {
                     b.Property<int>("Id")
                         .ValueGeneratedOnAdd()
-                        .HasColumnType("integer");
+                        .HasColumnType("integer")
+                        .HasColumnName("id");
 
                     NpgsqlPropertyBuilderExtensions.UseIdentityByDefaultColumn(b.Property<int>("Id"));
 
                     b.Property<DateOnly>("BirthDate")
-                        .HasColumnType("date");
+                        .HasColumnType("date")
+                        .HasColumnName("birth_date");
 
                     b.Property<string>("FullName")
                         .IsRequired()
                         .HasMaxLength(150)
-                        .HasColumnType("character varying(150)");
+                        .HasColumnType("character varying(150)")
+                        .HasColumnName("full_name");
 
                     b.Property<int>("Gender")
-                        .HasColumnType("integer");
+                        .HasColumnType("integer")
+                        .HasColumnName("gender");
 
                     b.Property<string>("PassportNumber")
                         .IsRequired()
                         .HasMaxLength(20)
-                        .HasColumnType("character varying(20)");
+                        .HasColumnType("character varying(20)")
+                        .HasColumnName("passport_number");
 
                     b.Property<int>("SpecializationId")
-                        .HasColumnType("integer");
+                        .HasColumnType("integer")
+                        .HasColumnName("specialization_id");
 
                     b.Property<int>("WorkExperience")
-                        .HasColumnType("integer");
+                        .HasColumnType("integer")
+                        .HasColumnName("work_experience");
 
-                    b.HasKey("Id");
+                    b.HasKey("Id")
+                        .HasName("pk_trainers");
 
                     b.HasIndex("PassportNumber")
-                        .IsUnique();
+                        .IsUnique()
+                        .HasDatabaseName("ix_trainers_passport_number");
 
-                    b.HasIndex("SpecializationId");
+                    b.HasIndex("SpecializationId")
+                        .HasDatabaseName("ix_trainers_specialization_id");
 
-                    b.ToTable("Trainers", null, t =>
+                    b.ToTable("trainers", null, t =>
                         {
-                            t.HasCheckConstraint("CK_Trainers_PassportNumber", "length(\"PassportNumber\") > 0 AND \"PassportNumber\" = btrim(\"PassportNumber\")");
+                            t.HasCheckConstraint("ck_trainers_passport_number", "length(passport_number) > 0 AND passport_number = btrim(passport_number)");
                         });
 
                     b.HasData(
@@ -477,37 +506,48 @@ namespace FitnessClub.Infrastructure.PostgreSql.Migrations
                 {
                     b.Property<int>("Id")
                         .ValueGeneratedOnAdd()
-                        .HasColumnType("integer");
+                        .HasColumnType("integer")
+                        .HasColumnName("id");
 
                     NpgsqlPropertyBuilderExtensions.UseIdentityByDefaultColumn(b.Property<int>("Id"));
 
                     b.Property<int>("ClientId")
-                        .HasColumnType("integer");
+                        .HasColumnType("integer")
+                        .HasColumnName("client_id");
 
                     b.Property<DateTime?>("EndsAt")
-                        .HasColumnType("timestamp without time zone");
+                        .HasColumnType("timestamp without time zone")
+                        .HasColumnName("ends_at");
 
                     b.Property<int>("GymId")
-                        .HasColumnType("integer");
+                        .HasColumnType("integer")
+                        .HasColumnName("gym_id");
 
                     b.Property<bool>("IsTrial")
-                        .HasColumnType("boolean");
+                        .HasColumnType("boolean")
+                        .HasColumnName("is_trial");
 
                     b.Property<DateTime>("StartsAt")
-                        .HasColumnType("timestamp without time zone");
+                        .HasColumnType("timestamp without time zone")
+                        .HasColumnName("starts_at");
 
                     b.Property<int>("TrainerId")
-                        .HasColumnType("integer");
+                        .HasColumnType("integer")
+                        .HasColumnName("trainer_id");
 
-                    b.HasKey("Id");
+                    b.HasKey("Id")
+                        .HasName("pk_training_sessions");
 
-                    b.HasIndex("ClientId");
+                    b.HasIndex("ClientId")
+                        .HasDatabaseName("ix_training_sessions_client_id");
 
-                    b.HasIndex("TrainerId");
+                    b.HasIndex("TrainerId")
+                        .HasDatabaseName("ix_training_sessions_trainer_id");
 
-                    b.HasIndex("GymId", "StartsAt");
+                    b.HasIndex("GymId", "StartsAt")
+                        .HasDatabaseName("ix_training_sessions_gym_id_starts_at");
 
-                    b.ToTable("TrainingSessions", (string)null);
+                    b.ToTable("training_sessions", (string)null);
 
                     b.HasData(
                         new
@@ -718,7 +758,8 @@ namespace FitnessClub.Infrastructure.PostgreSql.Migrations
                         .WithMany()
                         .HasForeignKey("SpecializationId")
                         .OnDelete(DeleteBehavior.Restrict)
-                        .IsRequired();
+                        .IsRequired()
+                        .HasConstraintName("fk_trainers_specialization_specialization_id");
 
                     b.Navigation("Specialization");
                 });
@@ -729,19 +770,22 @@ namespace FitnessClub.Infrastructure.PostgreSql.Migrations
                         .WithMany()
                         .HasForeignKey("ClientId")
                         .OnDelete(DeleteBehavior.Restrict)
-                        .IsRequired();
+                        .IsRequired()
+                        .HasConstraintName("fk_training_sessions_clients_client_id");
 
                     b.HasOne("FitnessClub.Domain.Entities.Gym", "Gym")
                         .WithMany()
                         .HasForeignKey("GymId")
                         .OnDelete(DeleteBehavior.Restrict)
-                        .IsRequired();
+                        .IsRequired()
+                        .HasConstraintName("fk_training_sessions_gyms_gym_id");
 
                     b.HasOne("FitnessClub.Domain.Entities.Trainer", "Trainer")
                         .WithMany("TrainingSessions")
                         .HasForeignKey("TrainerId")
                         .OnDelete(DeleteBehavior.Restrict)
-                        .IsRequired();
+                        .IsRequired()
+                        .HasConstraintName("fk_training_sessions_trainers_trainer_id");
 
                     b.Navigation("Client");
 

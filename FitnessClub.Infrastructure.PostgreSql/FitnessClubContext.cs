@@ -17,29 +17,29 @@ public class FitnessClubContext(DbContextOptions<FitnessClubContext> options) : 
         ConfigurePerson<Trainer>(modelBuilder);
 
         var clients = modelBuilder.Entity<Client>();
-        clients.ToTable("Clients", table => table.HasCheckConstraint(
-            "CK_Clients_PassportNumber", """length("PassportNumber") > 0 AND "PassportNumber" = btrim("PassportNumber")"""));
+        clients.ToTable("clients", table => table.HasCheckConstraint(
+            "ck_clients_passport_number", "length(passport_number) > 0 AND passport_number = btrim(passport_number)"));
         clients.Property(client => client.PhoneNumber).HasMaxLength(32);
         clients.HasIndex(client => client.SubscriptionEndDate);
 
         var trainers = modelBuilder.Entity<Trainer>();
-        trainers.ToTable("Trainers", table => table.HasCheckConstraint(
-            "CK_Trainers_PassportNumber", """length("PassportNumber") > 0 AND "PassportNumber" = btrim("PassportNumber")"""));
+        trainers.ToTable("trainers", table => table.HasCheckConstraint(
+            "ck_trainers_passport_number", "length(passport_number) > 0 AND passport_number = btrim(passport_number)"));
         trainers.HasOne(trainer => trainer.Specialization).WithMany()
             .HasForeignKey("SpecializationId").IsRequired().OnDelete(DeleteBehavior.Restrict);
 
         var gyms = modelBuilder.Entity<Gym>();
-        gyms.ToTable("Gyms");
+        gyms.ToTable("gyms");
         gyms.Property(gym => gym.Name).HasMaxLength(100);
         gyms.HasIndex(gym => gym.Name).IsUnique();
 
         var specializations = modelBuilder.Entity<Specialization>();
-        specializations.ToTable("Specializations");
+        specializations.ToTable("specializations");
         specializations.Property(item => item.Name).HasMaxLength(100);
         specializations.HasIndex(item => item.Name).IsUnique();
 
         var sessions = modelBuilder.Entity<TrainingSession>();
-        sessions.ToTable("TrainingSessions");
+        sessions.ToTable("training_sessions");
         sessions.Property(session => session.StartsAt).HasColumnType("timestamp without time zone");
         sessions.Property(session => session.EndsAt).HasColumnType("timestamp without time zone");
         sessions.HasOne(session => session.Client).WithMany()
@@ -57,13 +57,23 @@ public class FitnessClubContext(DbContextOptions<FitnessClubContext> options) : 
         clients.HasData(seed.Clients);
         trainers.HasData(seed.Trainers.Select(trainer => new
         {
-            trainer.Id, trainer.PassportNumber, trainer.FullName, trainer.Gender,
-            trainer.BirthDate, trainer.WorkExperience, SpecializationId = trainer.Specialization.Id
+            trainer.Id,
+            trainer.PassportNumber,
+            trainer.FullName,
+            trainer.Gender,
+            trainer.BirthDate,
+            trainer.WorkExperience,
+            SpecializationId = trainer.Specialization.Id
         }));
         sessions.HasData(seed.TrainingSessions.Select(session => new
         {
-            session.Id, ClientId = session.Client.Id, TrainerId = session.Trainer.Id,
-            GymId = session.Gym.Id, session.StartsAt, session.EndsAt, session.IsTrial
+            session.Id,
+            ClientId = session.Client.Id,
+            TrainerId = session.Trainer.Id,
+            GymId = session.Gym.Id,
+            session.StartsAt,
+            session.EndsAt,
+            session.IsTrial
         }));
     }
 

@@ -13,7 +13,7 @@ namespace FitnessClub.Api.Controllers;
 [ApiController]
 [ProducesResponseType(StatusCodes.Status500InternalServerError)]
 [Route("api/specializations")]
-public class SpecializationsController(SpecializationService service, ILogger<SpecializationsController> logger) : ControllerBase
+public class SpecializationsController(ISpecializationService service, ILogger<SpecializationsController> logger) : ControllerBase
 {
     /// <summary>
     /// Получить все специализации.

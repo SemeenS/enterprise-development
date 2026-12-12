@@ -15,10 +15,13 @@ public class FitnessClubContextFactory : IDesignTimeDbContextFactory<FitnessClub
     {
         var connection = Environment.GetEnvironmentVariable("ConnectionStrings__fitnessclub")
             ?? "Host=localhost;Database=fitnessclub";
-        var options = new DbContextOptionsBuilder<FitnessClubContext>().UseNpgsql(new NpgsqlConnectionStringBuilder(connection)
+        var connectionString = new NpgsqlConnectionStringBuilder(connection)
         {
             Timezone = ClubTimeProvider.TimeZoneId
-        }.ConnectionString);
+        }.ConnectionString;
+        var options = new DbContextOptionsBuilder<FitnessClubContext>()
+            .UseNpgsql(connectionString)
+            .UseSnakeCaseNamingConvention();
         return new FitnessClubContext(options.Options);
     }
 }

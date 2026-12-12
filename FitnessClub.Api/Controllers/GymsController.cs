@@ -12,7 +12,7 @@ namespace FitnessClub.Api.Controllers;
 [ApiController]
 [ProducesResponseType(StatusCodes.Status500InternalServerError)]
 [Route("api/gyms")]
-public class GymsController(GymService gymService) : ControllerBase
+public class GymsController(IGymService gymService) : ControllerBase
 {
     /// <summary>
     /// Получить все залы.

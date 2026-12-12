@@ -1,6 +1,6 @@
 ﻿
 using System.ComponentModel.DataAnnotations;
-using FitnessClub.Domain.Enums;
+using FitnessClub.Contracts.Enums;
 
 namespace FitnessClub.Contracts.Dtos.Clients;
 

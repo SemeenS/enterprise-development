@@ -14,19 +14,12 @@ namespace FitnessClub.Application.Services;
 public class GymService(
     IRepository<Gym> gymRepository,
     IRepository<TrainingSession> sessionRepository,
-    TimeProvider clock)
+    TimeProvider clock) : IGymService
 {
-    /// <summary>
-    /// Получить все залы.
-    /// </summary>
-    /// <returns>Список всех залов.</returns>
+    /// <inheritdoc />
     public IReadOnlyList<GymDto> GetAll() => [.. gymRepository.Query().Select(gym => ToDto(gym))];
 
-    /// <summary>
-    /// Получить зал по идентификатору.
-    /// </summary>
-    /// <param name="id">Идентификатор зала.</param>
-    /// <returns>Данные зала или null если зал не найден.</returns>
+    /// <inheritdoc />
     public GymDto? GetById(int id)
     {
         var gym = gymRepository.GetById(id);
@@ -34,11 +27,7 @@ public class GymService(
         return gym is null ? null : ToDto(gym);
     }
 
-    /// <summary>
-    /// Проверить доступность зала.
-    /// </summary>
-    /// <param name="gymId">Идентификатор проверяемого зала.</param>
-    /// <returns>true если зал свободен, false если занят, null если зал не найден.</returns>
+    /// <inheritdoc />
     public bool? IsAvailable(int gymId)
     {
         if (!gymRepository.Query().Any(gym => gym.Id == gymId))
@@ -54,11 +43,7 @@ public class GymService(
             now < (session.EndsAt ?? session.StartsAt.AddHours(1)));
     }
 
-    /// <summary>
-    /// Создать зал.
-    /// </summary>
-    /// <param name="dto">Данные для создания зала.</param>
-    /// <returns>Созданный зал.</returns>
+    /// <inheritdoc />
     public GymDto Create(CreateGymDto dto)
     {
         Validate(dto);
@@ -71,12 +56,7 @@ public class GymService(
         return ToDto(gymRepository.Add(gym));
     }
 
-    /// <summary>
-    /// Обновить зал.
-    /// </summary>
-    /// <param name="id">Идентификатор обновляемого зала.</param>
-    /// <param name="dto">Новые данные зала.</param>
-    /// <returns>true если зал успешно обновлён, иначе false.</returns>
+    /// <inheritdoc />
     public bool Update(int id, CreateGymDto dto)
     {
         Validate(dto);
@@ -89,11 +69,7 @@ public class GymService(
         return gymRepository.Update(id, gym);
     }
 
-    /// <summary>
-    /// Удалить зал.
-    /// </summary>
-    /// <param name="id">Идентификатор удаляемого зала.</param>
-    /// <returns>true если зал удалён, иначе false.</returns>
+    /// <inheritdoc />
     public bool Delete(int id) => gymRepository.Delete(id);
 
     /// <summary>

@@ -19,30 +19,19 @@ public class TrainingSessionService(
     IRepository<Client> clientRepository,
     IRepository<Trainer> trainerRepository,
     IRepository<Gym> gymRepository,
-    TimeProvider clock)
+    TimeProvider clock) : ITrainingSessionService
 {
-    /// <summary>
-    /// Получить все записи на занятия.
-    /// </summary>
-    /// <returns>Список всех записей на занятия.</returns>
+    /// <inheritdoc />
     public IReadOnlyList<TrainingSessionDto> GetAll() =>
-        [.. sessionRepository.Query().Select(ToDto)];
+        [.. sessionRepository.Query().Select(_toDto)];
 
-    /// <summary>
-    /// Получить запись по идентификатору.
-    /// </summary>
-    /// <param name="id">Идентификатор записи.</param>
-    /// <returns>Данные записи или null если запись не найдена.</returns>
+    /// <inheritdoc />
     public TrainingSessionDto? GetById(int id)
     {
-        return sessionRepository.Query().Where(session => session.Id == id).Select(ToDto).SingleOrDefault();
+        return sessionRepository.Query().Where(session => session.Id == id).Select(_toDto).SingleOrDefault();
     }
 
-    /// <summary>
-    /// Получить занятия за текущий месяц в выбранном зале.
-    /// </summary>
-    /// <param name="gymId">Идентификатор зала.</param>
-    /// <returns>Список занятий за текущий месяц или null если зал не найден.</returns>
+    /// <inheritdoc />
     public IReadOnlyList<TrainingSessionDto>? GetCurrentMonthByGym(int gymId)
     {
         if (!gymRepository.Query().Any(gym => gym.Id == gymId))
@@ -59,14 +48,10 @@ public class TrainingSessionService(
                 session.Gym.Id == gymId &&
                 session.StartsAt >= start && session.StartsAt < end)
             .OrderBy(session => session.StartsAt)
-            .Select(ToDto)];
+            .Select(_toDto)];
     }
 
-    /// <summary>
-    /// Создать запись на занятие.
-    /// </summary>
-    /// <param name="dto">Данные для создания записи на занятие.</param>
-    /// <returns>Созданная запись на занятие.</returns>
+    /// <inheritdoc />
     public TrainingSessionDto Create(CreateTrainingSessionDto dto)
     {
         Validate(dto);
@@ -85,12 +70,7 @@ public class TrainingSessionService(
         return GetById(session.Id)!;
     }
 
-    /// <summary>
-    /// Обновить запись на занятие.
-    /// </summary>
-    /// <param name="id">Идентификатор обновляемой записи.</param>
-    /// <param name="dto">Новые данные записи на занятие.</param>
-    /// <returns>true если запись успешно обновлена, иначе false.</returns>
+    /// <inheritdoc />
     public bool Update(int id, CreateTrainingSessionDto dto)
     {
         Validate(dto);
@@ -108,11 +88,7 @@ public class TrainingSessionService(
         return sessionRepository.Update(id, session);
     }
 
-    /// <summary>
-    /// Удалить запись на занятие.
-    /// </summary>
-    /// <param name="id">Идентификатор удаляемой записи.</param>
-    /// <returns>true если запись удалена, иначе false.</returns>
+    /// <inheritdoc />
     public bool Delete(int id) => sessionRepository.Delete(id);
 
     /// <summary>
@@ -177,7 +153,7 @@ public class TrainingSessionService(
     /// <summary>
     /// Преобразовать сущность в DTO.
     /// </summary>
-    private static readonly Expression<Func<TrainingSession, TrainingSessionDto>> ToDto =
+    private static readonly Expression<Func<TrainingSession, TrainingSessionDto>> _toDto =
         session => new(
             session.Id,
             session.Client.Id,

@@ -13,7 +13,7 @@ namespace FitnessClub.Api.Controllers;
 [ApiController]
 [ProducesResponseType(StatusCodes.Status500InternalServerError)]
 [Route("api/trainers")]
-public class TrainersController(TrainerService service, ILogger<TrainersController> logger) : ControllerBase
+public class TrainersController(ITrainerService service, ILogger<TrainersController> logger) : ControllerBase
 {
     /// <summary>
     /// Получить всех тренеров.
@@ -40,10 +40,10 @@ public class TrainersController(TrainerService service, ILogger<TrainersControll
     /// <summary>
     /// Получить пять самых популярных тренеров.
     /// </summary>
-    /// <returns>Список пяти самых популярных тренеров.</returns>
+    /// <returns>До пяти самых популярных тренеров с количеством записей на занятия.</returns>
     [HttpGet("top-5")]
     [ProducesResponseType(StatusCodes.Status200OK)]
-    public ActionResult<IReadOnlyList<TrainerDto>> GetTopFive()
+    public ActionResult<IReadOnlyList<PopularTrainerDto>> GetTopFive()
     {
         return Ok(service.GetTopFive());
     }

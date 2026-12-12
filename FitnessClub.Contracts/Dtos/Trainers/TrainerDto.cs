@@ -1,5 +1,5 @@
 ﻿
-using FitnessClub.Domain.Enums;
+using FitnessClub.Contracts.Enums;
 
 namespace FitnessClub.Contracts.Dtos.Trainers;
 
@@ -14,7 +14,6 @@ namespace FitnessClub.Contracts.Dtos.Trainers;
 /// <param name="SpecializationId">Идентификатор специализации тренера.</param>
 /// <param name="SpecializationName">Название специализации тренера.</param>
 /// <param name="WorkExperience">Стаж работы тренера в годах.</param>
-/// <param name="TrainingCount">Количество тренировок тренера.</param>
 public record TrainerDto(
     int Id,
     string PassportNumber,
@@ -23,5 +22,4 @@ public record TrainerDto(
     DateOnly BirthDate,
     int SpecializationId,
     string SpecializationName,
-    int WorkExperience,
-    int TrainingCount);
+    int WorkExperience);

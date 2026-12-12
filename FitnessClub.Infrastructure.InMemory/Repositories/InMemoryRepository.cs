@@ -6,6 +6,7 @@ namespace FitnessClub.Infrastructure.InMemory.Repositories;
 /// <summary>
 /// Базовый репозиторий для хранения сущностей в памяти.
 /// </summary>
+/// <typeparam name="T">Тип сущности репозитория.</typeparam>
 /// <param name="items">Рабочая коллекция сущностей.</param>
 /// <param name="syncRoot">Объект синхронизации рабочих коллекций.</param>
 /// <param name="getId">Функция получения идентификатора сущности.</param>

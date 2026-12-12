@@ -13,7 +13,7 @@ namespace FitnessClub.Api.Controllers;
 [ApiController]
 [ProducesResponseType(StatusCodes.Status500InternalServerError)]
 [Route("api/clients")]
-public class ClientsController(ClientService service, ILogger<ClientsController> logger) : ControllerBase
+public class ClientsController(IClientService service, ILogger<ClientsController> logger) : ControllerBase
 {
     /// <summary>
     /// Получить всех клиентов.

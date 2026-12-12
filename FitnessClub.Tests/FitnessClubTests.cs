@@ -131,7 +131,7 @@ public class FitnessClubTests(FitnessClubFixture fixture) : IClassFixture<Fitnes
         var trainers = service.GetTopFive();
 
         Assert.Equal([(11, 6), (12, 5), (13, 4), (14, 3), (15, 2)],
-            trainers.Select(trainer => (trainer.Id, trainer.TrainingCount)));
+            trainers.Select(item => (item.Trainer.Id, item.TrainingCount)));
     }
 
     /// <summary>
