@@ -16,6 +16,8 @@ public class FitnessClubContext(DbContextOptions<FitnessClubContext> options) : 
         ConfigurePerson<Client>(modelBuilder);
         ConfigurePerson<Trainer>(modelBuilder);
 
+        modelBuilder.Entity<ProcessedMessage>().ToTable("processed_messages");
+
         var clients = modelBuilder.Entity<Client>();
         clients.ToTable("clients", table => table.HasCheckConstraint(
             "ck_clients_passport_number", "length(passport_number) > 0 AND passport_number = btrim(passport_number)"));
@@ -50,7 +52,6 @@ public class FitnessClubContext(DbContextOptions<FitnessClubContext> options) : 
             .HasForeignKey("GymId").IsRequired().OnDelete(DeleteBehavior.Restrict);
         sessions.HasIndex("GymId", nameof(TrainingSession.StartsAt));
 
-        // Постоянная дата сохраняет снимок модели воспроизводимым
         var seed = new FitnessClubDataSeeder(new DateTime(2026, 9, 25, 12, 0, 0));
         gyms.HasData(seed.Gyms);
         specializations.HasData(seed.Specializations);
@@ -81,7 +82,7 @@ public class FitnessClubContext(DbContextOptions<FitnessClubContext> options) : 
     /// Настроить общие поля клиента и тренера.
     /// </summary>
     /// <typeparam name="T">Тип сущности, унаследованной от Person.</typeparam>
-    /// <param name="modelBuilder">Построитель модели EF Core.</param>
+    /// <param name="modelBuilder">Билдер модели EF Core.</param>
     private static void ConfigurePerson<T>(ModelBuilder modelBuilder) where T : Person
     {
         var person = modelBuilder.Entity<T>();

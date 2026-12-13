@@ -14,9 +14,9 @@ public static class Extensions
     /// <summary>
     /// Настроить отправку журналов, метрик и трассировок в Aspire.
     /// </summary>
-    /// <typeparam name="TBuilder">Тип построителя приложения.</typeparam>
-    /// <param name="builder">Построитель приложения.</param>
-    /// <returns>Построитель приложения с настройками телеметрии.</returns>
+    /// <typeparam name="TBuilder">Тип билдера приложения.</typeparam>
+    /// <param name="builder">Билдер приложения.</param>
+    /// <returns>Билдер приложения с настройками телеметрии.</returns>
     public static TBuilder AddServiceDefaults<TBuilder>(this TBuilder builder) where TBuilder : IHostApplicationBuilder
     {
         if (!string.IsNullOrWhiteSpace(builder.Configuration["OTEL_EXPORTER_OTLP_ENDPOINT"]))

@@ -752,6 +752,18 @@ namespace FitnessClub.Infrastructure.PostgreSql.Migrations
                         });
                 });
 
+            modelBuilder.Entity("FitnessClub.Infrastructure.PostgreSql.ProcessedMessage", b =>
+                {
+                    b.Property<string>("Id")
+                        .HasColumnType("text")
+                        .HasColumnName("id");
+
+                    b.HasKey("Id")
+                        .HasName("pk_processed_messages");
+
+                    b.ToTable("processed_messages", (string)null);
+                });
+
             modelBuilder.Entity("FitnessClub.Domain.Entities.Trainer", b =>
                 {
                     b.HasOne("FitnessClub.Domain.Entities.Specialization", "Specialization")

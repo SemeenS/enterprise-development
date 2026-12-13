@@ -3,6 +3,7 @@ using FitnessClub.Api;
 using FitnessClub.Application.Services;
 using FitnessClub.Domain;
 using FitnessClub.Domain.Interfaces;
+using FitnessClub.Infrastructure.Kafka;
 using FitnessClub.Infrastructure.PostgreSql;
 using FitnessClub.Infrastructure.PostgreSql.Repositories;
 using FitnessClub.ServiceDefaults;
@@ -21,7 +22,6 @@ builder.Services.AddProblemDetails();
 builder.Services.AddExceptionHandler<ApiExceptionHandler>();
 builder.Services.AddSingleton<TimeProvider, ClubTimeProvider>();
 
-// База данных и репозитории.
 builder.AddNpgsqlDbContext<FitnessClubContext>("fitnessclub",
     settings =>
     {
@@ -35,12 +35,12 @@ builder.AddNpgsqlDbContext<FitnessClubContext>("fitnessclub",
     options => options.UseSnakeCaseNamingConvention());
 builder.Services.AddScoped(typeof(IRepository<>), typeof(PostgreSqlRepository<>));
 
-// Сервисы.
 builder.Services.AddScoped<IClientService, ClientService>();
 builder.Services.AddScoped<ITrainerService, TrainerService>();
 builder.Services.AddScoped<ISpecializationService, SpecializationService>();
 builder.Services.AddScoped<IGymService, GymService>();
 builder.Services.AddScoped<ITrainingSessionService, TrainingSessionService>();
+builder.AddTrainingSessionConsumer();
 
 var app = builder.Build();
 
