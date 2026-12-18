@@ -29,7 +29,7 @@ internal sealed class TrainingSessionConsumer(
         {
             try
             {
-                Consume(stoppingToken);
+                await ConsumeAsync(stoppingToken);
             }
             catch (Exception exception) when (!stoppingToken.IsCancellationRequested)
             {
@@ -43,7 +43,8 @@ internal sealed class TrainingSessionConsumer(
     /// Читать сообщения и подтверждать их после обработки.
     /// </summary>
     /// <param name="cancellationToken">Токен отмены чтения сообщений.</param>
-    private void Consume(CancellationToken cancellationToken)
+    /// <returns>Задача обработки сообщений до остановки сервиса.</returns>
+    private async Task ConsumeAsync(CancellationToken cancellationToken)
     {
         using var consumer = new ConsumerBuilder<string, string>(config).Build();
         consumer.Subscribe(KafkaTopics.TrainingSessions);
@@ -55,7 +56,7 @@ internal sealed class TrainingSessionConsumer(
                 var result = consumer.Consume(cancellationToken);
                 try
                 {
-                    Save(result);
+                    await SaveAsync(result, cancellationToken);
                 }
                 catch (Exception exception) when (exception is JsonException or ValidationException)
                 {
@@ -76,7 +77,9 @@ internal sealed class TrainingSessionConsumer(
     /// Создать запись на занятие по данным сообщения.
     /// </summary>
     /// <param name="result">Полученное сообщение с данными занятия.</param>
-    private void Save(ConsumeResult<string, string> result)
+    /// <param name="cancellationToken">Токен отмены операции.</param>
+    /// <returns>Задача сохранения записи на занятие.</returns>
+    private async Task SaveAsync(ConsumeResult<string, string> result, CancellationToken cancellationToken)
     {
         var value = result.Message.Value ?? string.Empty;
         var dto = JsonSerializer.Deserialize<CreateTrainingSessionDto>(value, JsonSerializerOptions.Web)
@@ -87,17 +90,17 @@ internal sealed class TrainingSessionConsumer(
             ? key.ToString("N")
             : $"{result.Topic}:{result.Partition.Value}:{result.Offset.Value}:{result.Message.Timestamp.UnixTimestampMs}";
 
-        using var scope = scopeFactory.CreateScope();
+        await using var scope = scopeFactory.CreateAsyncScope();
         var context = scope.ServiceProvider.GetRequiredService<FitnessClubContext>();
-        if (context.Find<ProcessedMessage>(messageId) != null)
+        if (await context.FindAsync<ProcessedMessage>([messageId], cancellationToken) != null)
         {
             logger.LogInformation("Сообщение {MessageId} уже обработано.", messageId);
             return;
         }
 
-        context.Add(new ProcessedMessage(messageId));
+        await context.AddAsync(new ProcessedMessage(messageId), cancellationToken);
         var service = scope.ServiceProvider.GetRequiredService<ITrainingSessionService>();
-        var session = service.Create(dto);
+        var session = await service.CreateAsync(dto, cancellationToken);
         logger.LogInformation("Запись на занятие с ID {Id} сохранена.", session.Id);
     }
 }

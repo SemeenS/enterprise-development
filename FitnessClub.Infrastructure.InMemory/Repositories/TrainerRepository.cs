@@ -14,12 +14,12 @@ public class TrainerRepository(FitnessClubStore store)
         trainer => trainer.Id,
         (trainer, id) => trainer.Id = id)
 {
-    /// <summary>
-    /// Получить тренеров с занятиями из текущего расписания.
-    /// </summary>
-    /// <returns>Запрос к снимку тренеров и их занятий.</returns>
-    public override IQueryable<Trainer> Query()
+    /// <inheritdoc />
+    public override Task<IReadOnlyList<TResult>> QueryAsync<TResult>(
+        Func<IQueryable<Trainer>, IQueryable<TResult>> query,
+        CancellationToken cancellationToken = default)
     {
+        cancellationToken.ThrowIfCancellationRequested();
         lock (SyncRoot)
         {
             var sessions = store.TrainingSessions.ToLookup(session => session.Trainer.Id);
@@ -44,7 +44,7 @@ public class TrainerRepository(FitnessClubStore store)
                 trainers.Add(copy);
             }
 
-            return trainers.AsQueryable();
+            return Task.FromResult<IReadOnlyList<TResult>>(query(trainers.AsQueryable()).ToList());
         }
     }
 
@@ -53,9 +53,11 @@ public class TrainerRepository(FitnessClubStore store)
     /// </summary>
     /// <param name="id">Идентификатор обновляемой сущности.</param>
     /// <param name="trainer">Новые данные сущности.</param>
+    /// <param name="cancellationToken">Токен отмены операции.</param>
     /// <returns>true если запись обновлена, false если запись отсутствует.</returns>
-    public override bool Update(int id, Trainer trainer)
+    public override Task<bool> UpdateAsync(int id, Trainer trainer, CancellationToken cancellationToken = default)
     {
+        cancellationToken.ThrowIfCancellationRequested();
         lock (SyncRoot)
         {
             var existing = Items.FirstOrDefault(
@@ -63,7 +65,7 @@ public class TrainerRepository(FitnessClubStore store)
 
             if (existing is null)
             {
-                return false;
+                return Task.FromResult(false);
             }
 
             var specialization = store.Specializations
@@ -82,7 +84,7 @@ public class TrainerRepository(FitnessClubStore store)
             existing.Specialization = specialization;
             existing.WorkExperience = trainer.WorkExperience;
 
-            return true;
+            return Task.FromResult(true);
         }
     }
 
@@ -90,9 +92,11 @@ public class TrainerRepository(FitnessClubStore store)
     /// Удалить тренера, если у него нет записей на занятия.
     /// </summary>
     /// <param name="id">Идентификатор удаляемой сущности.</param>
+    /// <param name="cancellationToken">Токен отмены операции.</param>
     /// <returns>true если запись удалена, false если запись отсутствует.</returns>
-    public override bool Delete(int id)
+    public override Task<bool> DeleteAsync(int id, CancellationToken cancellationToken = default)
     {
+        cancellationToken.ThrowIfCancellationRequested();
         lock (SyncRoot)
         {
             var existing = Items.FirstOrDefault(
@@ -100,7 +104,7 @@ public class TrainerRepository(FitnessClubStore store)
 
             if (existing is null)
             {
-                return false;
+                return Task.FromResult(false);
             }
 
             if (store.TrainingSessions.Any(
@@ -110,7 +114,7 @@ public class TrainerRepository(FitnessClubStore store)
                     "Нельзя удалить тренера, у которого есть записи на занятия.");
             }
 
-            return Items.Remove(existing);
+            return Task.FromResult(Items.Remove(existing));
         }
     }
 }

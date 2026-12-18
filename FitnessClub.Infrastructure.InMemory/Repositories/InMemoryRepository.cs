@@ -1,4 +1,4 @@
-﻿
+﻿using System.Linq.Expressions;
 using FitnessClub.Domain.Interfaces;
 
 namespace FitnessClub.Infrastructure.InMemory.Repositories;
@@ -33,69 +33,80 @@ public abstract class InMemoryRepository<T>(
         ? 1
         : items.Max(getId) + 1;
 
-    /// <summary>
-    /// Получить все сущности.
-    /// </summary>
-    /// <returns>Запрос к снимку рабочей коллекции.</returns>
-    public virtual IQueryable<T> Query()
+    /// <inheritdoc />
+    public virtual Task<IReadOnlyList<TResult>> QueryAsync<TResult>(
+        Func<IQueryable<T>, IQueryable<TResult>> query,
+        CancellationToken cancellationToken = default)
     {
+        cancellationToken.ThrowIfCancellationRequested();
         lock (SyncRoot)
         {
-            return Items.ToArray().AsQueryable();
+            return Task.FromResult<IReadOnlyList<TResult>>(query(Items.AsQueryable()).ToList());
         }
     }
 
-    /// <summary>
-    /// Получить сущность по идентификатору.
-    /// </summary>
-    /// <param name="id">Идентификатор искомой сущности.</param>
-    /// <returns>Найденная сущность или null</returns>
-    public T? GetById(int id)
+    /// <inheritdoc />
+    public Task<bool> AnyAsync(Expression<Func<T, bool>> predicate, CancellationToken cancellationToken = default)
     {
+        cancellationToken.ThrowIfCancellationRequested();
         lock (SyncRoot)
         {
-            return Items.FirstOrDefault(
-                item => _getId(item) == id);
+            return Task.FromResult(Items.AsQueryable().Any(predicate));
         }
     }
 
-    /// <summary>
-    /// Добавить новую сущность.
-    /// </summary>
-    /// <param name="entity">Добавляемая сущность.</param>
-    /// <returns>Добавленная сущность.</returns>
-    public T Add(T entity)
+    /// <inheritdoc />
+    public Task<T?> GetByIdAsync(int id, CancellationToken cancellationToken = default)
     {
+        cancellationToken.ThrowIfCancellationRequested();
+        lock (SyncRoot)
+        {
+            return Task.FromResult(Items.FirstOrDefault(item => _getId(item) == id));
+        }
+    }
+
+    /// <inheritdoc />
+    public Task<TResult?> GetByIdAsync<TResult>(
+        int id,
+        Expression<Func<T, TResult>> selector,
+        CancellationToken cancellationToken = default) where TResult : class
+    {
+        cancellationToken.ThrowIfCancellationRequested();
+        lock (SyncRoot)
+        {
+            var result = Items.AsQueryable()
+                .Where(item => _getId(item) == id)
+                .Select(selector)
+                .SingleOrDefault();
+
+            return Task.FromResult(result);
+        }
+    }
+
+    /// <inheritdoc />
+    public Task<T> AddAsync(T entity, CancellationToken cancellationToken = default)
+    {
+        cancellationToken.ThrowIfCancellationRequested();
         lock (SyncRoot)
         {
             _setId(entity, _nextId++);
             Items.Add(entity);
 
-            return entity;
+            return Task.FromResult(entity);
         }
     }
 
-    /// <summary>
-    /// Обновить существующую сущность.
-    /// </summary>
-    /// <param name="id">Идентификатор обновляемой сущности.</param>
-    /// <param name="entity">Новые данные сущности.</param>
-    /// <returns>true если сущность обновлена, иначе false.</returns>
-    public abstract bool Update(int id, T entity);
+    /// <inheritdoc />
+    public abstract Task<bool> UpdateAsync(int id, T entity, CancellationToken cancellationToken = default);
 
-    /// <summary>
-    /// Удалить сущность по идентификатору.
-    /// </summary>
-    /// <param name="id">Идентификатор удаляемой сущности.</param>
-    /// <returns>true если сущность удалена, иначе false.</returns>
-    public virtual bool Delete(int id)
+    /// <inheritdoc />
+    public virtual Task<bool> DeleteAsync(int id, CancellationToken cancellationToken = default)
     {
+        cancellationToken.ThrowIfCancellationRequested();
         lock (SyncRoot)
         {
-            var entity = Items.FirstOrDefault(
-                item => _getId(item) == id);
-
-            return entity is not null && Items.Remove(entity);
+            var entity = Items.FirstOrDefault(item => _getId(item) == id);
+            return Task.FromResult(entity is not null && Items.Remove(entity));
         }
     }
 }

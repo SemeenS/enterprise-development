@@ -22,19 +22,19 @@ public class TrainingSessionService(
     TimeProvider clock) : ITrainingSessionService
 {
     /// <inheritdoc />
-    public IReadOnlyList<TrainingSessionDto> GetAll() =>
-        [.. sessionRepository.Query().Select(_toDto)];
+    public Task<IReadOnlyList<TrainingSessionDto>> GetAllAsync(CancellationToken cancellationToken = default) =>
+        sessionRepository.QueryAsync(sessions => sessions.Select(_toDto), cancellationToken);
 
     /// <inheritdoc />
-    public TrainingSessionDto? GetById(int id)
-    {
-        return sessionRepository.Query().Where(session => session.Id == id).Select(_toDto).SingleOrDefault();
-    }
+    public Task<TrainingSessionDto?> GetByIdAsync(int id, CancellationToken cancellationToken = default) =>
+        sessionRepository.GetByIdAsync(id, _toDto, cancellationToken);
 
     /// <inheritdoc />
-    public IReadOnlyList<TrainingSessionDto>? GetCurrentMonthByGym(int gymId)
+    public async Task<IReadOnlyList<TrainingSessionDto>?> GetCurrentMonthByGymAsync(
+        int gymId,
+        CancellationToken cancellationToken = default)
     {
-        if (!gymRepository.Query().Any(gym => gym.Id == gymId))
+        if (!await gymRepository.AnyAsync(gym => gym.Id == gymId, cancellationToken))
         {
             return null;
         }
@@ -43,53 +43,58 @@ public class TrainingSessionService(
         var start = new DateTime(today.Year, today.Month, 1);
         var end = start.AddMonths(1);
 
-        return [.. sessionRepository.Query()
+        return await sessionRepository.QueryAsync(sessions => sessions
             .Where(session =>
                 session.Gym.Id == gymId &&
                 session.StartsAt >= start && session.StartsAt < end)
             .OrderBy(session => session.StartsAt)
-            .Select(_toDto)];
+            .Select(_toDto), cancellationToken);
     }
 
     /// <inheritdoc />
-    public TrainingSessionDto Create(CreateTrainingSessionDto dto)
+    public async Task<TrainingSessionDto> CreateAsync(
+        CreateTrainingSessionDto dto,
+        CancellationToken cancellationToken = default)
+    {
+        var session = await ToEntityAsync(dto, cancellationToken);
+        await sessionRepository.AddAsync(session, cancellationToken);
+        return (await GetByIdAsync(session.Id, cancellationToken))!;
+    }
+
+    /// <inheritdoc />
+    public async Task<bool> UpdateAsync(
+        int id,
+        CreateTrainingSessionDto dto,
+        CancellationToken cancellationToken = default)
+    {
+        var session = await ToEntityAsync(dto, cancellationToken);
+        return await sessionRepository.UpdateAsync(id, session, cancellationToken);
+    }
+
+    /// <inheritdoc />
+    public Task<bool> DeleteAsync(int id, CancellationToken cancellationToken = default) =>
+        sessionRepository.DeleteAsync(id, cancellationToken);
+
+    /// <summary>
+    /// Проверить данные занятия и получить связанные сущности.
+    /// </summary>
+    /// <param name="dto">Данные записи на занятие.</param>
+    /// <param name="cancellationToken">Токен отмены операции.</param>
+    /// <returns>Запись на занятие.</returns>
+    private async Task<TrainingSession> ToEntityAsync(CreateTrainingSessionDto dto, CancellationToken cancellationToken)
     {
         Validate(dto);
 
-        var session = new TrainingSession
+        return new TrainingSession
         {
-            Client = GetClient(dto.ClientId),
-            Trainer = GetTrainer(dto.TrainerId),
-            Gym = GetGym(dto.GymId),
+            Client = await GetClientAsync(dto.ClientId, cancellationToken),
+            Trainer = await GetTrainerAsync(dto.TrainerId, cancellationToken),
+            Gym = await GetGymAsync(dto.GymId, cancellationToken),
             StartsAt = ToClubTime(dto.StartsAt),
             EndsAt = dto.EndsAt is DateTime end ? ToClubTime(end) : null,
             IsTrial = dto.IsTrial
         };
-
-        sessionRepository.Add(session);
-        return GetById(session.Id)!;
     }
-
-    /// <inheritdoc />
-    public bool Update(int id, CreateTrainingSessionDto dto)
-    {
-        Validate(dto);
-
-        var session = new TrainingSession
-        {
-            Client = GetClient(dto.ClientId),
-            Trainer = GetTrainer(dto.TrainerId),
-            Gym = GetGym(dto.GymId),
-            StartsAt = ToClubTime(dto.StartsAt),
-            EndsAt = dto.EndsAt is DateTime end ? ToClubTime(end) : null,
-            IsTrial = dto.IsTrial
-        };
-
-        return sessionRepository.Update(id, session);
-    }
-
-    /// <inheritdoc />
-    public bool Delete(int id) => sessionRepository.Delete(id);
 
     /// <summary>
     /// Привести время занятия к местному времени клуба.
@@ -104,9 +109,10 @@ public class TrainingSessionService(
     /// Получить клиента по идентификатору.
     /// </summary>
     /// <param name="id">Идентификатор клиента.</param>
+    /// <param name="cancellationToken">Токен отмены операции.</param>
     /// <returns>Найденный клиент.</returns>
-    private Client GetClient(int id) =>
-        clientRepository.GetById(id)
+    private async Task<Client> GetClientAsync(int id, CancellationToken cancellationToken) =>
+        await clientRepository.GetByIdAsync(id, cancellationToken)
         ?? throw new ValidationException(
             "Клиент с указанным ID не найден.");
 
@@ -114,9 +120,10 @@ public class TrainingSessionService(
     /// Получить тренера по идентификатору.
     /// </summary>
     /// <param name="id">Идентификатор тренера.</param>
+    /// <param name="cancellationToken">Токен отмены операции.</param>
     /// <returns>Найденный тренер.</returns>
-    private Trainer GetTrainer(int id) =>
-        trainerRepository.GetById(id)
+    private async Task<Trainer> GetTrainerAsync(int id, CancellationToken cancellationToken) =>
+        await trainerRepository.GetByIdAsync(id, cancellationToken)
         ?? throw new ValidationException(
             "Тренер с указанным ID не найден.");
 
@@ -124,9 +131,10 @@ public class TrainingSessionService(
     /// Получить зал по идентификатору.
     /// </summary>
     /// <param name="id">Идентификатор зала.</param>
+    /// <param name="cancellationToken">Токен отмены операции.</param>
     /// <returns>Найденный зал.</returns>
-    private Gym GetGym(int id) =>
-        gymRepository.GetById(id)
+    private async Task<Gym> GetGymAsync(int id, CancellationToken cancellationToken) =>
+        await gymRepository.GetByIdAsync(id, cancellationToken)
         ?? throw new ValidationException(
             "Зал с указанным ID не найден.");
 

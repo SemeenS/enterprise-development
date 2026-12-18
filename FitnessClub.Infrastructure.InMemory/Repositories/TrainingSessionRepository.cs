@@ -19,9 +19,14 @@ public class TrainingSessionRepository(FitnessClubStore store)
     /// </summary>
     /// <param name="id">Идентификатор обновляемой сущности.</param>
     /// <param name="session">Новые данные сущности.</param>
+    /// <param name="cancellationToken">Токен отмены операции.</param>
     /// <returns>true если запись обновлена, false если запись отсутствует.</returns>
-    public override bool Update(int id, TrainingSession session)
+    public override Task<bool> UpdateAsync(
+        int id,
+        TrainingSession session,
+        CancellationToken cancellationToken = default)
     {
+        cancellationToken.ThrowIfCancellationRequested();
         lock (SyncRoot)
         {
             var existing = Items.FirstOrDefault(
@@ -29,7 +34,7 @@ public class TrainingSessionRepository(FitnessClubStore store)
 
             if (existing is null)
             {
-                return false;
+                return Task.FromResult(false);
             }
 
             var client = store.Clients.FirstOrDefault(
@@ -58,7 +63,7 @@ public class TrainingSessionRepository(FitnessClubStore store)
             existing.EndsAt = session.EndsAt;
             existing.IsTrial = session.IsTrial;
 
-            return true;
+            return Task.FromResult(true);
         }
     }
 }

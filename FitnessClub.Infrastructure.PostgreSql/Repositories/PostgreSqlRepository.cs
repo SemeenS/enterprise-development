@@ -1,3 +1,4 @@
+using System.Linq.Expressions;
 using FitnessClub.Domain.Interfaces;
 using Microsoft.EntityFrameworkCore;
 
@@ -11,21 +12,39 @@ namespace FitnessClub.Infrastructure.PostgreSql.Repositories;
 public class PostgreSqlRepository<T>(FitnessClubContext context) : IRepository<T> where T : class
 {
     /// <inheritdoc />
-    public IQueryable<T> Query() => context.Set<T>().AsNoTracking();
+    public async Task<IReadOnlyList<TResult>> QueryAsync<TResult>(
+        Func<IQueryable<T>, IQueryable<TResult>> query,
+        CancellationToken cancellationToken = default) =>
+        await query(context.Set<T>().AsNoTracking()).ToListAsync(cancellationToken);
 
     /// <inheritdoc />
-    public T? GetById(int id) => context.Set<T>().Find(id);
+    public Task<bool> AnyAsync(Expression<Func<T, bool>> predicate, CancellationToken cancellationToken = default) =>
+        context.Set<T>().AnyAsync(predicate, cancellationToken);
 
     /// <inheritdoc />
-    public T Add(T entity)
+    public async Task<T?> GetByIdAsync(int id, CancellationToken cancellationToken = default) =>
+        await context.Set<T>().FindAsync([id], cancellationToken);
+
+    /// <inheritdoc />
+    public Task<TResult?> GetByIdAsync<TResult>(
+        int id,
+        Expression<Func<T, TResult>> selector,
+        CancellationToken cancellationToken = default) where TResult : class =>
+        context.Set<T>().AsNoTracking()
+            .Where(item => EF.Property<int>(item, "Id") == id)
+            .Select(selector)
+            .SingleOrDefaultAsync(cancellationToken);
+
+    /// <inheritdoc />
+    public async Task<T> AddAsync(T entity, CancellationToken cancellationToken = default)
     {
-        context.Add(entity);
-        context.SaveChanges();
+        await context.AddAsync(entity, cancellationToken);
+        await context.SaveChangesAsync(cancellationToken);
         return entity;
     }
 
     /// <inheritdoc />
-    public bool Update(int id, T entity)
+    public async Task<bool> UpdateAsync(int id, T entity, CancellationToken cancellationToken = default)
     {
         var entry = context.Entry(entity);
         entry.Property("Id").CurrentValue = id;
@@ -33,7 +52,7 @@ public class PostgreSqlRepository<T>(FitnessClubContext context) : IRepository<T
 
         try
         {
-            context.SaveChanges();
+            await context.SaveChangesAsync(cancellationToken);
             return true;
         }
         catch (DbUpdateConcurrencyException)
@@ -43,6 +62,8 @@ public class PostgreSqlRepository<T>(FitnessClubContext context) : IRepository<T
     }
 
     /// <inheritdoc />
-    public bool Delete(int id) =>
-        context.Set<T>().Where(item => EF.Property<int>(item, "Id") == id).ExecuteDelete() > 0;
+    public async Task<bool> DeleteAsync(int id, CancellationToken cancellationToken = default) =>
+        await context.Set<T>()
+            .Where(item => EF.Property<int>(item, "Id") == id)
+            .ExecuteDeleteAsync(cancellationToken) > 0;
 }

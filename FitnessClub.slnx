@@ -14,5 +14,6 @@
   <Project Path="FitnessClub.AppHost/FitnessClub.AppHost.csproj" />
   <Project Path="FitnessClub.Generator/FitnessClub.Generator.csproj" />
   <Project Path="FitnessClub.Infrastructure.Kafka/FitnessClub.Infrastructure.Kafka.csproj" />
+  <Project Path="FitnessClub.Shared/FitnessClub.Shared.csproj" />
   <Project Path="FitnessClub.ServiceDefaults/FitnessClub.ServiceDefaults.csproj" />
 </Solution>

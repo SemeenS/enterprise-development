@@ -12,20 +12,35 @@ namespace FitnessClub.Application.Services;
 public class SpecializationService(IRepository<Specialization> repository) : ISpecializationService
 {
     /// <inheritdoc />
-    public IReadOnlyList<SpecializationDto> GetAll() => [.. repository.Query().Select(ToDto)];
+    public Task<IReadOnlyList<SpecializationDto>> GetAllAsync(CancellationToken cancellationToken = default) =>
+        repository.QueryAsync(items => items.Select(item => ToDto(item)), cancellationToken);
 
     /// <inheritdoc />
-    public SpecializationDto? GetById(int id)
+    public async Task<SpecializationDto?> GetByIdAsync(int id, CancellationToken cancellationToken = default)
     {
-        var specialization = repository.GetById(id);
-
-        return specialization is null
-            ? null
-            : ToDto(specialization);
+        var specialization = await repository.GetByIdAsync(id, cancellationToken);
+        return specialization is null ? null : ToDto(specialization);
     }
 
     /// <inheritdoc />
-    public SpecializationDto Create(CreateSpecializationDto dto)
+    public async Task<SpecializationDto> CreateAsync(
+        CreateSpecializationDto dto,
+        CancellationToken cancellationToken = default)
+    {
+        Validate(dto);
+
+        var specialization = new Specialization
+        {
+            Name = dto.Name.Trim()
+        };
+        return ToDto(await repository.AddAsync(specialization, cancellationToken));
+    }
+
+    /// <inheritdoc />
+    public Task<bool> UpdateAsync(
+        int id,
+        CreateSpecializationDto dto,
+        CancellationToken cancellationToken = default)
     {
         Validate(dto);
 
@@ -34,24 +49,12 @@ public class SpecializationService(IRepository<Specialization> repository) : ISp
             Name = dto.Name.Trim()
         };
 
-        return ToDto(repository.Add(specialization));
+        return repository.UpdateAsync(id, specialization, cancellationToken);
     }
 
     /// <inheritdoc />
-    public bool Update(int id, CreateSpecializationDto dto)
-    {
-        Validate(dto);
-
-        var specialization = new Specialization
-        {
-            Name = dto.Name.Trim()
-        };
-
-        return repository.Update(id, specialization);
-    }
-
-    /// <inheritdoc />
-    public bool Delete(int id) => repository.Delete(id);
+    public Task<bool> DeleteAsync(int id, CancellationToken cancellationToken = default) =>
+        repository.DeleteAsync(id, cancellationToken);
 
     /// <summary>
     /// Проверить название специализации.

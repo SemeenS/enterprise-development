@@ -18,25 +18,27 @@ public class SpecializationsController(ISpecializationService service, ILogger<S
     /// <summary>
     /// Получить все специализации.
     /// </summary>
+    /// <param name="cancellationToken">Токен отмены запроса.</param>
     /// <returns>Список всех специализаций.</returns>
     [HttpGet]
     [ProducesResponseType(StatusCodes.Status200OK)]
-    public ActionResult<IReadOnlyList<SpecializationDto>> GetAll()
+    public async Task<ActionResult<IReadOnlyList<SpecializationDto>>> GetAll(CancellationToken cancellationToken)
     {
-        return Ok(service.GetAll());
+        return Ok(await service.GetAllAsync(cancellationToken));
     }
 
     /// <summary>
     /// Получить специализацию по идентификатору.
     /// </summary>
     /// <param name="id">Идентификатор специализации.</param>
+    /// <param name="cancellationToken">Токен отмены запроса.</param>
     /// <returns>Данные найденной специализации.</returns>
     [HttpGet("{id:int}")]
     [ProducesResponseType(StatusCodes.Status200OK)]
     [ProducesResponseType(StatusCodes.Status404NotFound)]
-    public ActionResult<SpecializationDto> GetById(int id)
+    public async Task<ActionResult<SpecializationDto>> GetById(int id, CancellationToken cancellationToken)
     {
-        var specialization = service.GetById(id);
+        var specialization = await service.GetByIdAsync(id, cancellationToken);
 
         if (specialization is null)
         {
@@ -50,14 +52,17 @@ public class SpecializationsController(ISpecializationService service, ILogger<S
     /// Создать специализацию.
     /// </summary>
     /// <param name="dto">Данные для создания специализации.</param>
+    /// <param name="cancellationToken">Токен отмены запроса.</param>
     /// <returns>Созданная специализация.</returns>
     [HttpPost]
     [ProducesResponseType(StatusCodes.Status201Created)]
     [ProducesResponseType(StatusCodes.Status400BadRequest)]
     [ProducesResponseType(StatusCodes.Status409Conflict)]
-    public ActionResult<SpecializationDto> Create(CreateSpecializationDto dto)
+    public async Task<ActionResult<SpecializationDto>> Create(
+        CreateSpecializationDto dto,
+        CancellationToken cancellationToken)
     {
-        var specialization = service.Create(dto);
+        var specialization = await service.CreateAsync(dto, cancellationToken);
 
         logger.LogInformation(
             "Создана специализация с ID {Id}",
@@ -74,15 +79,19 @@ public class SpecializationsController(ISpecializationService service, ILogger<S
     /// </summary>
     /// <param name="id">Идентификатор обновляемой специализации.</param>
     /// <param name="dto">Новые данные специализации.</param>
+    /// <param name="cancellationToken">Токен отмены запроса.</param>
     /// <returns>Результат обновления специализации.</returns>
     [HttpPut("{id:int}")]
     [ProducesResponseType(StatusCodes.Status204NoContent)]
     [ProducesResponseType(StatusCodes.Status400BadRequest)]
     [ProducesResponseType(StatusCodes.Status404NotFound)]
     [ProducesResponseType(StatusCodes.Status409Conflict)]
-    public IActionResult Update(int id, CreateSpecializationDto dto)
+    public async Task<IActionResult> Update(
+        int id,
+        CreateSpecializationDto dto,
+        CancellationToken cancellationToken)
     {
-        if (!service.Update(id, dto))
+        if (!await service.UpdateAsync(id, dto, cancellationToken))
         {
             return NotFound();
         }
@@ -97,13 +106,14 @@ public class SpecializationsController(ISpecializationService service, ILogger<S
     /// Удалить специализацию.
     /// </summary>
     /// <param name="id">Идентификатор удаляемой специализации</param>
+    /// <param name="cancellationToken">Токен отмены запроса.</param>
     /// <returns>Результат удаления специализации.</returns>
     [HttpDelete("{id:int}")]
     [ProducesResponseType(StatusCodes.Status204NoContent)]
     [ProducesResponseType(StatusCodes.Status409Conflict)]
-    public IActionResult Delete(int id)
+    public async Task<IActionResult> Delete(int id, CancellationToken cancellationToken)
     {
-        if (service.Delete(id))
+        if (await service.DeleteAsync(id, cancellationToken))
         {
             logger.LogInformation(
                 "Удалена специализация с ID {Id}", id);

@@ -31,6 +31,7 @@
 | FitnessClub.Api | HTTP-контроллеры, обработка ошибок и OpenAPI |
 | FitnessClub.Application | Сервисы, правила предметной области и аналитические запросы |
 | FitnessClub.Contracts | DTO запросов и ответов |
+| FitnessClub.Shared | Общие типы для доменной модели и DTO |
 | FitnessClub.Domain | Сущности, интерфейс репозитория и исходные данные |
 | FitnessClub.Infrastructure.PostgreSql | Контекст EF Core, репозиторий и миграции |
 | FitnessClub.Infrastructure.Kafka | Приём записей на занятия из Kafka |

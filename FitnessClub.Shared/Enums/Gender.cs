@@ -1,4 +1,4 @@
-namespace FitnessClub.Contracts.Enums;
+namespace FitnessClub.Shared.Enums;
 
 /// <summary>
 /// Пол человека.

@@ -19,9 +19,11 @@ public class ClientRepository(FitnessClubStore store)
     /// </summary>
     /// <param name="id">Идентификатор обновляемой сущности.</param>
     /// <param name="client">Новые данные сущности.</param>
+    /// <param name="cancellationToken">Токен отмены операции.</param>
     /// <returns>true если запись обновлена, false если запись отсутствует.</returns>
-    public override bool Update(int id, Client client)
+    public override Task<bool> UpdateAsync(int id, Client client, CancellationToken cancellationToken = default)
     {
+        cancellationToken.ThrowIfCancellationRequested();
         lock (SyncRoot)
         {
             var existing = Items.FirstOrDefault(
@@ -29,7 +31,7 @@ public class ClientRepository(FitnessClubStore store)
 
             if (existing is null)
             {
-                return false;
+                return Task.FromResult(false);
             }
 
             existing.PassportNumber = client.PassportNumber;
@@ -40,7 +42,7 @@ public class ClientRepository(FitnessClubStore store)
             existing.SubscriptionStartDate = client.SubscriptionStartDate;
             existing.SubscriptionEndDate = client.SubscriptionEndDate;
 
-            return true;
+            return Task.FromResult(true);
         }
     }
 
@@ -48,9 +50,11 @@ public class ClientRepository(FitnessClubStore store)
     /// Удалить клиента, если у него нет записей на занятия.
     /// </summary>
     /// <param name="id">Идентификатор удаляемой сущности.</param>
+    /// <param name="cancellationToken">Токен отмены операции.</param>
     /// <returns>true если запись удалена, false если запись отсутствует.</returns>
-    public override bool Delete(int id)
+    public override Task<bool> DeleteAsync(int id, CancellationToken cancellationToken = default)
     {
+        cancellationToken.ThrowIfCancellationRequested();
         lock (SyncRoot)
         {
             var client = Items.FirstOrDefault(
@@ -58,7 +62,7 @@ public class ClientRepository(FitnessClubStore store)
 
             if (client is null)
             {
-                return false;
+                return Task.FromResult(false);
             }
 
             if (store.TrainingSessions.Any(
@@ -68,7 +72,7 @@ public class ClientRepository(FitnessClubStore store)
                     "Нельзя удалить клиента, у которого есть записи на занятия.");
             }
 
-            return Items.Remove(client);
+            return Task.FromResult(Items.Remove(client));
         }
     }
 }

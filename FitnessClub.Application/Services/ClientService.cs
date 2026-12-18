@@ -2,8 +2,6 @@ using System.ComponentModel.DataAnnotations;
 using FitnessClub.Contracts.Dtos.Clients;
 using FitnessClub.Domain.Entities;
 using FitnessClub.Domain.Interfaces;
-using ContractGender = FitnessClub.Contracts.Enums.Gender;
-using DomainGender = FitnessClub.Domain.Enums.Gender;
 
 namespace FitnessClub.Application.Services;
 
@@ -17,45 +15,47 @@ public class ClientService(
     TimeProvider clock) : IClientService
 {
     /// <inheritdoc />
-    public IReadOnlyList<ClientDto> GetAll() => [.. repository.Query().Select(ToDto)];
+    public Task<IReadOnlyList<ClientDto>> GetAllAsync(CancellationToken cancellationToken = default) =>
+        repository.QueryAsync(clients => clients.Select(client => ToDto(client)), cancellationToken);
 
     /// <inheritdoc />
-    public ClientDto? GetById(int id)
+    public async Task<ClientDto?> GetByIdAsync(int id, CancellationToken cancellationToken = default)
     {
-        var client = repository.GetById(id);
+        var client = await repository.GetByIdAsync(id, cancellationToken);
         return client is null ? null : ToDto(client);
     }
 
     /// <inheritdoc />
-    public IReadOnlyList<ClientDto> GetExpiredSubscriptions()
+    public Task<IReadOnlyList<ClientDto>> GetExpiredSubscriptionsAsync(CancellationToken cancellationToken = default)
     {
         var today = DateOnly.FromDateTime(clock.GetLocalNow().DateTime);
 
-        return [.. repository.Query()
+        return repository.QueryAsync(clients => clients
             .Where(client => client.SubscriptionEndDate < today)
             .OrderBy(client => client.FullName)
-            .Select(ToDto)];
+            .Select(client => ToDto(client)), cancellationToken);
     }
 
     /// <inheritdoc />
-    public ClientDto Create(CreateClientDto dto)
+    public async Task<ClientDto> CreateAsync(CreateClientDto dto, CancellationToken cancellationToken = default)
     {
         Validate(dto);
 
         var client = ToEntity(dto);
-        return ToDto(repository.Add(client));
+        return ToDto(await repository.AddAsync(client, cancellationToken));
     }
 
     /// <inheritdoc />
-    public bool Update(int id, CreateClientDto dto)
+    public Task<bool> UpdateAsync(int id, CreateClientDto dto, CancellationToken cancellationToken = default)
     {
         Validate(dto);
 
-        return repository.Update(id, ToEntity(dto));
+        return repository.UpdateAsync(id, ToEntity(dto), cancellationToken);
     }
 
     /// <inheritdoc />
-    public bool Delete(int id) => repository.Delete(id);
+    public Task<bool> DeleteAsync(int id, CancellationToken cancellationToken = default) =>
+        repository.DeleteAsync(id, cancellationToken);
 
     /// <summary>
     /// Проверить корректность данных клиента.
@@ -87,7 +87,7 @@ public class ClientService(
     {
         PassportNumber = dto.PassportNumber,
         FullName = dto.FullName,
-        Gender = (DomainGender)dto.Gender,
+        Gender = dto.Gender,
         BirthDate = dto.BirthDate,
         PhoneNumber = dto.PhoneNumber,
         SubscriptionStartDate = dto.SubscriptionStartDate,
@@ -103,7 +103,7 @@ public class ClientService(
         client.Id,
         client.PassportNumber,
         client.FullName,
-        (ContractGender)client.Gender,
+        client.Gender,
         client.BirthDate,
         client.PhoneNumber,
         client.SubscriptionStartDate,

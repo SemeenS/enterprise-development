@@ -43,6 +43,7 @@ public class FitnessClubTests(FitnessClubFixture fixture) : IClassFixture<Fitnes
     /// <param name="startOffsetHours">Начало занятия в часах относительно текущего момента.</param>
     /// <param name="endOffsetHours">Окончание занятия в часах относительно текущего момента или null.</param>
     /// <param name="expectedAvailability">Ожидаемая доступность зала после добавления занятия.</param>
+    /// <returns>Задача выполнения теста.</returns>
     [Theory]
     [InlineData(-2, null, true)]
     [InlineData(0, null, false)]
@@ -51,27 +52,31 @@ public class FitnessClubTests(FitnessClubFixture fixture) : IClassFixture<Fitnes
     [InlineData(-2, 2, false)]
     [InlineData(-2, -1, true)]
     [InlineData(2, null, true)]
-    public void ShouldDetermineGymAvailability(int startOffsetHours, int? endOffsetHours, bool expectedAvailability)
+    public async Task ShouldDetermineGymAvailability(
+        int startOffsetHours,
+        int? endOffsetHours,
+        bool expectedAvailability)
     {
         var store = new FitnessClubStore(fixture.Data);
         var gyms = new GymRepository(store);
         var sessions = new TrainingSessionRepository(store);
         var service = new GymService(gyms, sessions, new FixedClock(fixture.ReferenceTime));
-        var gym = gyms.Add(new Gym { Name = "Тестовый зал" });
+        var cancellationToken = TestContext.Current.CancellationToken;
+        var gym = await gyms.AddAsync(new Gym { Name = "Тестовый зал" }, cancellationToken);
 
-        Assert.True(service.IsAvailable(gym.Id));
+        Assert.True(await service.IsAvailableAsync(gym.Id, cancellationToken));
 
         var now = fixture.ReferenceTime;
-        sessions.Add(new TrainingSession
+        await sessions.AddAsync(new TrainingSession
         {
             Client = fixture.Data.Clients[0],
             Trainer = fixture.Data.Trainers[0],
             Gym = gym,
             StartsAt = now.AddHours(startOffsetHours),
             EndsAt = endOffsetHours.HasValue ? now.AddHours(endOffsetHours.Value) : null
-        });
+        }, cancellationToken);
 
-        Assert.Equal(expectedAvailability, service.IsAvailable(gym.Id));
+        Assert.Equal(expectedAvailability, await service.IsAvailableAsync(gym.Id, cancellationToken));
     }
 
     /// <summary>
@@ -121,14 +126,15 @@ public class FitnessClubTests(FitnessClubFixture fixture) : IClassFixture<Fitnes
     /// <summary>
     /// Проверяет получение пяти тренеров с наибольшим количеством записей на занятия.
     /// </summary>
+    /// <returns>Задача выполнения теста.</returns>
     [Fact]
-    public void ShouldReturnFiveMostPopularTrainers()
+    public async Task ShouldReturnFiveMostPopularTrainers()
     {
         var store = new FitnessClubStore(fixture.Data);
         var service = new TrainerService(new TrainerRepository(store),
             new SpecializationRepository(store), new FixedClock(fixture.ReferenceTime));
 
-        var trainers = service.GetTopFive();
+        var trainers = await service.GetTopFiveAsync(TestContext.Current.CancellationToken);
 
         Assert.Equal([(11, 6), (12, 5), (13, 4), (14, 3), (15, 2)],
             trainers.Select(item => (item.Trainer.Id, item.TrainingCount)));
@@ -137,8 +143,9 @@ public class FitnessClubTests(FitnessClubFixture fixture) : IClassFixture<Fitnes
     /// <summary>
     /// Проверяет выборку за сентябрь, когда по UTC ещё август.
     /// </summary>
+    /// <returns>Задача выполнения теста.</returns>
     [Fact]
-    public void ShouldUseClubMonthWhenUtcIsStillInAugust()
+    public async Task ShouldUseClubMonthWhenUtcIsStillInAugust()
     {
         var store = new FitnessClubStore(fixture.Data);
         var clock = new MonthBoundaryClock();
@@ -146,7 +153,9 @@ public class FitnessClubTests(FitnessClubFixture fixture) : IClassFixture<Fitnes
             new ClientRepository(store), new TrainerRepository(store), new GymRepository(store), clock);
 
         Assert.Equal(new DateTime(2026, 9, 1, 1, 0, 0), clock.GetLocalNow().DateTime);
-        Assert.Equal([1, 2, 3], sessions.GetCurrentMonthByGym(1)!.Select(session => session.Id));
+        var result = await sessions.GetCurrentMonthByGymAsync(1, TestContext.Current.CancellationToken);
+        Assert.NotNull(result);
+        Assert.Equal([1, 2, 3], result.Select(session => session.Id));
     }
 
     /// <summary>

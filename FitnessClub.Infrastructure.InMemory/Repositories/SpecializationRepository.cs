@@ -19,9 +19,14 @@ public class SpecializationRepository(FitnessClubStore store)
     /// </summary>
     /// <param name="id">Идентификатор обновляемой сущности.</param>
     /// <param name="specialization">Новые данные сущности.</param>
+    /// <param name="cancellationToken">Токен отмены операции.</param>
     /// <returns>true если запись обновлена, false если запись отсутствует.</returns>
-    public override bool Update(int id, Specialization specialization)
+    public override Task<bool> UpdateAsync(
+        int id,
+        Specialization specialization,
+        CancellationToken cancellationToken = default)
     {
+        cancellationToken.ThrowIfCancellationRequested();
         lock (SyncRoot)
         {
             var existing = Items.FirstOrDefault(
@@ -29,12 +34,12 @@ public class SpecializationRepository(FitnessClubStore store)
 
             if (existing is null)
             {
-                return false;
+                return Task.FromResult(false);
             }
 
             existing.Name = specialization.Name;
 
-            return true;
+            return Task.FromResult(true);
         }
     }
 
@@ -42,9 +47,11 @@ public class SpecializationRepository(FitnessClubStore store)
     /// Удалить специализацию.
     /// </summary>
     /// <param name="id">Идентификатор удаляемой сущности.</param>
+    /// <param name="cancellationToken">Токен отмены операции.</param>
     /// <returns>true если запись удалена, false если запись отсутствует.</returns>
-    public override bool Delete(int id)
+    public override Task<bool> DeleteAsync(int id, CancellationToken cancellationToken = default)
     {
+        cancellationToken.ThrowIfCancellationRequested();
         lock (SyncRoot)
         {
             var existing = Items.FirstOrDefault(
@@ -52,7 +59,7 @@ public class SpecializationRepository(FitnessClubStore store)
 
             if (existing is null)
             {
-                return false;
+                return Task.FromResult(false);
             }
 
             if (store.Trainers.Any(
@@ -62,7 +69,7 @@ public class SpecializationRepository(FitnessClubStore store)
                     "Нельзя удалить специализацию, которая назначена тренерам.");
             }
 
-            return Items.Remove(existing);
+            return Task.FromResult(Items.Remove(existing));
         }
     }
 }

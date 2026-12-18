@@ -1,5 +1,5 @@
 ﻿
-using FitnessClub.Contracts.Enums;
+using FitnessClub.Shared.Enums;
 
 namespace FitnessClub.Contracts.Dtos.Trainers;
 

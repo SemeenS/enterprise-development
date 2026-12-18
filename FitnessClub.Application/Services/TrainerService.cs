@@ -3,8 +3,6 @@ using System.ComponentModel.DataAnnotations;
 using FitnessClub.Contracts.Dtos.Trainers;
 using FitnessClub.Domain.Entities;
 using FitnessClub.Domain.Interfaces;
-using ContractGender = FitnessClub.Contracts.Enums.Gender;
-using DomainGender = FitnessClub.Domain.Enums.Gender;
 
 namespace FitnessClub.Application.Services;
 
@@ -20,27 +18,22 @@ public class TrainerService(
     TimeProvider clock) : ITrainerService
 {
     /// <inheritdoc />
-    public IReadOnlyList<TrainerDto> GetAll() =>
-        [.. trainerRepository.Query().Select(_toDto)];
+    public Task<IReadOnlyList<TrainerDto>> GetAllAsync(CancellationToken cancellationToken = default) =>
+        trainerRepository.QueryAsync(trainers => trainers.Select(_toDto), cancellationToken);
 
     /// <inheritdoc />
-    public TrainerDto? GetById(int id)
-    {
-        return trainerRepository.Query().Where(trainer => trainer.Id == id).Select(_toDto).SingleOrDefault();
-    }
+    public Task<TrainerDto?> GetByIdAsync(int id, CancellationToken cancellationToken = default) =>
+        trainerRepository.GetByIdAsync(id, _toDto, cancellationToken);
 
     /// <inheritdoc />
-    public IReadOnlyList<TrainerDto> GetExperienced()
-    {
-        return [.. trainerRepository.Query()
+    public Task<IReadOnlyList<TrainerDto>> GetExperiencedAsync(CancellationToken cancellationToken = default) =>
+        trainerRepository.QueryAsync(trainers => trainers
             .Where(trainer => trainer.WorkExperience >= 5)
-            .Select(_toDto)];
-    }
+            .Select(_toDto), cancellationToken);
 
     /// <inheritdoc />
-    public IReadOnlyList<PopularTrainerDto> GetTopFive()
-    {
-        return [.. trainerRepository.Query()
+    public Task<IReadOnlyList<PopularTrainerDto>> GetTopFiveAsync(CancellationToken cancellationToken = default) =>
+        trainerRepository.QueryAsync(trainers => trainers
             .Where(trainer => trainer.TrainingSessions.Any())
             .OrderByDescending(trainer => trainer.TrainingSessions.Count)
             .ThenBy(trainer => trainer.Id)
@@ -50,39 +43,39 @@ public class TrainerService(
                     trainer.Id,
                     trainer.PassportNumber,
                     trainer.FullName,
-                    (ContractGender)trainer.Gender,
+                    trainer.Gender,
                     trainer.BirthDate,
                     trainer.Specialization.Id,
                     trainer.Specialization.Name,
                     trainer.WorkExperience),
-                trainer.TrainingSessions.Count))];
-    }
+                trainer.TrainingSessions.Count)), cancellationToken);
 
     /// <inheritdoc />
-    public TrainerDto Create(CreateTrainerDto dto)
+    public async Task<TrainerDto> CreateAsync(CreateTrainerDto dto, CancellationToken cancellationToken = default)
     {
         Validate(dto);
 
-        var specialization = GetSpecialization(dto.SpecializationId);
+        var specialization = await GetSpecializationAsync(dto.SpecializationId, cancellationToken);
         var trainer = ToEntity(dto, specialization);
 
-        trainerRepository.Add(trainer);
-        return GetById(trainer.Id)!;
+        await trainerRepository.AddAsync(trainer, cancellationToken);
+        return (await GetByIdAsync(trainer.Id, cancellationToken))!;
     }
 
     /// <inheritdoc />
-    public bool Update(int id, CreateTrainerDto dto)
+    public async Task<bool> UpdateAsync(int id, CreateTrainerDto dto, CancellationToken cancellationToken = default)
     {
         Validate(dto);
 
-        var specialization = GetSpecialization(dto.SpecializationId);
+        var specialization = await GetSpecializationAsync(dto.SpecializationId, cancellationToken);
         var trainer = ToEntity(dto, specialization);
 
-        return trainerRepository.Update(id, trainer);
+        return await trainerRepository.UpdateAsync(id, trainer, cancellationToken);
     }
 
     /// <inheritdoc />
-    public bool Delete(int id) => trainerRepository.Delete(id);
+    public Task<bool> DeleteAsync(int id, CancellationToken cancellationToken = default) =>
+        trainerRepository.DeleteAsync(id, cancellationToken);
 
     /// <summary>
     /// Проверить данные тренера.
@@ -121,10 +114,11 @@ public class TrainerService(
     /// Найти специализацию по идентификатору.
     /// </summary>
     /// <param name="id">Идентификатор специализации.</param>
+    /// <param name="cancellationToken">Токен отмены операции.</param>
     /// <returns>Найденная специализация.</returns>
-    private Specialization GetSpecialization(int id)
+    private async Task<Specialization> GetSpecializationAsync(int id, CancellationToken cancellationToken)
     {
-        return specializationRepository.GetById(id)
+        return await specializationRepository.GetByIdAsync(id, cancellationToken)
             ?? throw new ValidationException(
                 "Указанная специализация не найдена.");
     }
@@ -141,7 +135,7 @@ public class TrainerService(
         {
             PassportNumber = dto.PassportNumber,
             FullName = dto.FullName,
-            Gender = (DomainGender)dto.Gender,
+            Gender = dto.Gender,
             BirthDate = dto.BirthDate,
             Specialization = specialization,
             WorkExperience = dto.WorkExperience
@@ -155,7 +149,7 @@ public class TrainerService(
             trainer.Id,
             trainer.PassportNumber,
             trainer.FullName,
-            (ContractGender)trainer.Gender,
+            trainer.Gender,
             trainer.BirthDate,
             trainer.Specialization.Id,
             trainer.Specialization.Name,

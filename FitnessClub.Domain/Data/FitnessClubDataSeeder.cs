@@ -1,5 +1,5 @@
 ﻿using FitnessClub.Domain.Entities;
-using FitnessClub.Domain.Enums;
+using FitnessClub.Shared.Enums;
 
 namespace FitnessClub.Domain.Data;
 
